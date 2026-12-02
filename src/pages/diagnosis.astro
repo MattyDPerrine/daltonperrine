@@ -3,7 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import DiagnosisSteps from '../components/DiagnosisSteps.astro';
 import ResultTestimonials from '../components/ResultTestimonials.astro';
 
-const SETMORE_URL = 'https://daltonperrine.setmore.com/';
+// Goes straight to the "Free Game Diagnosis (new students)" service, skipping the service picker.
+const SETMORE_URL = 'https://daltonperrine.setmore.com/services/s66b91400718799353';
 
 const benefits = [
   'I go through your recent games before the call.',
@@ -45,6 +46,8 @@ const faqs = [
   description="Book a free 20-minute game diagnosis with FIDE Master Dalton Perrine. I go through your recent games before the call and show you the biggest leak costing you points."
 >
   <Fragment slot="head">
+    <!-- Setmore booking widget: every .anywhere-book-now-button opens the calendar in a popup -->
+    <script is:inline id="anywhere_book_now_script" src="https://assets.setmore.com/integration/book-now/live/v1/anywhere-book-now.js"></script>
     <script type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -75,9 +78,14 @@ const faqs = [
       <p class="font-inter text-off-white/75 text-lg max-w-xl mx-auto leading-relaxed">
         Find out what's really costing you games. Free, 20 minutes, on Zoom.
       </p>
-      <a href="#book" class="btn-gold text-base px-10 py-4 mt-2">
+      <button
+        type="button"
+        class="anywhere-book-now-button btn-gold text-base px-10 py-4 mt-2 cursor-pointer"
+        data-booking-url={SETMORE_URL}
+        data-new-tab="false"
+      >
         Pick a Time
-      </a>
+      </button>
     </div>
   </section>
 
@@ -180,13 +188,10 @@ const faqs = [
         <p class="font-inter text-off-white/75 text-lg leading-relaxed">
           Pick a time that works for you. Have your Chess.com or Lichess username ready.
         </p>
-        <!-- Setmore booking widget (opens the booking calendar in a popup) -->
-        <script is:inline id="anywhere_book_now_script" src="https://assets.setmore.com/integration/book-now/live/v1/anywhere-book-now.js"></script>
         <button
-          id="Anywhere_button_iframe"
           type="button"
           class="anywhere-book-now-button btn-gold text-base px-12 py-4 cursor-pointer"
-          data-booking-url="https://daltonperrine.setmore.com"
+          data-booking-url={SETMORE_URL}
           data-new-tab="false"
         >
           Pick a Time
@@ -234,7 +239,14 @@ const faqs = [
       </div>
 
       <div class="text-center mt-12 flex flex-col items-center gap-4">
-        <a href="#book" class="btn-gold text-base px-10 py-4">Pick a Time</a>
+        <button
+          type="button"
+          class="anywhere-book-now-button btn-gold text-base px-10 py-4 cursor-pointer"
+          data-booking-url={SETMORE_URL}
+          data-new-tab="false"
+        >
+          Pick a Time
+        </button>
         <a
           href="/pricing"
           class="inline-flex items-center gap-2 font-inter font-semibold text-sm text-gold hover:text-gold-hover transition-colors duration-150 group"
