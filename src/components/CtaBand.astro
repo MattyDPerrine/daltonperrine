@@ -1,0 +1,44 @@
+---
+/**
+ * Navy closing section with a heading, short line and the two-button pair.
+ */
+import CtaButtons from './CtaButtons.astro';
+
+interface Props {
+  heading: string;
+  text?: string;
+  note?: string;
+  location?: string;
+}
+
+const {
+  heading,
+  text,
+  note = 'Free 20-minute call. I look at your games before we talk.',
+  location = 'closing',
+} = Astro.props;
+---
+
+<section class="bg-navy relative overflow-hidden">
+  <div
+    aria-hidden="true"
+    class="absolute inset-0 opacity-[0.035] pointer-events-none"
+    style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
+  ></div>
+  <div class="relative section-pad">
+    <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-6">
+      <h2 class="font-playfair text-gold text-3xl sm:text-4xl font-bold leading-snug">
+        {heading}
+      </h2>
+      {text && (
+        <p class="font-inter text-off-white/70 text-lg leading-relaxed">
+          {text}
+        </p>
+      )}
+      <slot />
+      <div class="mt-2 w-full">
+        <CtaButtons dark note={note} location={location} />
+      </div>
+    </div>
+  </div>
+</section>

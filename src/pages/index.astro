@@ -1,23 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
-const testimonials = [
-  {
-    quote:
-      'Sign up for lessons immediately! I received an excellent breakdown of some of my games. What I really enjoyed was the clear explanations to my questions, the book recommendations, and the clear plan to improve my chess.',
-    attribution: '— Marc',
-  },
-  {
-    quote:
-      'Dalton is the first coach to have started off with an interest in learning the style of his students so that he can personalize his lessons to enhance your strengths and eliminate weaknesses. I highly recommend him to anyone who is serious about improving their chess.',
-    attribution: '— Jefferson',
-  },
-  {
-    quote:
-      'He teaches you what you want or need to learn, not just what he wants to teach. I believe I will achieve my goals with his instruction. A good teaching style with clear explanations — you get more than your money\'s worth.',
-    attribution: '— Walt',
-  },
-];
+import CtaButtons from '../components/CtaButtons.astro';
+import DiagnosisSteps from '../components/DiagnosisSteps.astro';
+import ResultTestimonials from '../components/ResultTestimonials.astro';
 
 const offerings = [
   {
@@ -25,8 +10,8 @@ const offerings = [
     title: 'Private Coaching',
     description:
       'Personalized 1-on-1 lessons tailored to your game, your goals, and your playing style. Every lesson includes customized homework and follow-up notes.',
-    linkLabel: 'Learn more →',
-    href: '/coaching',
+    linkLabel: 'Book a free game diagnosis →',
+    href: '/diagnosis',
   },
   {
     icon: '♜',
@@ -40,7 +25,7 @@ const offerings = [
     icon: '♗',
     title: 'Free Content',
     description:
-      'Hundreds of educational videos on YouTube, plus weekly articles on chess improvement, mindset, and strategy on my Substack newsletter, Chess Chatter.',
+      "Hundreds of educational videos on YouTube, including my weekly Leak Review, where I break down one viewer's game. Plus weekly articles on chess improvement, mindset, and strategy on my Substack newsletter, Chess Chatter.",
     linkLabel: 'Explore →',
     href: '/content',
   },
@@ -48,8 +33,8 @@ const offerings = [
 ---
 
 <Layout
-  title="FM Dalton Perrine | Online Chess Coach — Personalized Lessons for All Levels"
-  description="Work 1-on-1 with FIDE Master Dalton Perrine and get a personalized chess training plan built around your style, goals, and schedule."
+  title="Online Chess Coach for Adult Improvers | FM Dalton Perrine"
+  description="Private online chess coaching with FIDE Master Dalton Perrine. Book a free 20-minute game diagnosis. I study your games and show you the biggest leak costing you points."
 >
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify({
@@ -105,36 +90,28 @@ const offerings = [
 
           <!-- Gold label -->
           <span class="font-inter text-gold text-xs font-semibold tracking-[0.2em] uppercase">
-            FIDE Master · Chess Coach · Educator
+            FIDE Master · 2x Ohio State Champion · Chessable Author
           </span>
 
-          <!-- Name -->
-          <h1 class="font-playfair text-white text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight">
-            Dalton Perrine
+          <!-- Headline -->
+          <h1 class="font-playfair text-white text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
+            Find and fix the leaks that cost you games.
           </h1>
 
           <!-- Subtitle -->
           <p class="font-inter text-off-white/75 text-lg leading-relaxed max-w-lg mx-auto lg:mx-0">
-            Helping chess players of all levels build real understanding,
-            raise their rating, and take their game to the next level!
+            Private online coaching for adult improvers who are serious about getting better.
+            I study your games, find what's really costing you points, and give you a clear plan to fix it.
           </p>
 
           <!-- CTA buttons -->
-          <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mt-2">
-            <a href="/pricing" class="btn-gold text-base px-8 py-3.5">
-              Book a Lesson
-            </a>
-            <a
-              href="https://chesschatter.substack.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-block border-2 border-gold text-gold font-inter font-semibold px-8 py-3.5 rounded-lg
-                     transition-all duration-200 ease-in-out
-                     hover:bg-gold hover:text-white hover:-translate-y-0.5 hover:shadow-md
-                     focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-navy"
-            >
-              Read Chess Chatter
-            </a>
+          <div class="mt-2">
+            <CtaButtons
+              dark
+              align="responsive"
+              location="home-hero"
+              note="Free 20-minute call. I look at your games before we talk."
+            />
           </div>
         </div>
 
@@ -153,7 +130,55 @@ const offerings = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 2 — BRIEF INTRO
+       SECTION 2 — HOW THE FREE DIAGNOSIS WORKS
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-off-white section-pad">
+    <div class="container-max">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-12 text-center">
+        How the Free Diagnosis Works
+      </h2>
+      <DiagnosisSteps />
+      <div class="mt-10">
+        <CtaButtons location="home-steps" hideSecondary />
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 3 — TWO WAYS TO START
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-white section-pad">
+    <div class="container-max">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-12 text-center">
+        Two Ways to Start
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <div class="card flex flex-col gap-4 ring-2 ring-gold">
+          <h3 class="font-playfair text-navy text-2xl font-semibold">Try me out first</h3>
+          <p class="font-inter text-text-secondary text-base leading-relaxed flex-grow">
+            Book a free game diagnosis. You'll leave knowing your biggest leak, whether you take lessons or not.
+          </p>
+          <a href="/diagnosis" class="btn-gold text-center" data-cta="diagnosis" data-cta-location="home-two-ways">
+            Book a Free Game Diagnosis
+          </a>
+        </div>
+        <div class="card flex flex-col gap-4">
+          <h3 class="font-playfair text-navy text-2xl font-semibold">Ready to start?</h3>
+          <p class="font-inter text-text-secondary text-base leading-relaxed flex-grow">
+            Pick a lesson package. I'll email you within 24 hours to set up your weekly lesson time.
+          </p>
+          <a href="/pricing" class="btn-outline text-center" data-cta="packages" data-cta-location="home-two-ways">
+            See Lesson Packages
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 4 — WHO I AM
   ════════════════════════════════════════════════════════════════════════ -->
   <section class="bg-off-white section-pad">
     <div class="max-w-3xl mx-auto px-0 text-center">
@@ -164,11 +189,12 @@ const offerings = [
 
       <div class="flex flex-col gap-5 font-inter text-text-secondary text-lg leading-relaxed text-left">
         <p>
-          I'm Dalton Perrine, a FIDE Master and USCF National Master with 23+ years of
-          competitive experience and 12+ years of full-time coaching. I've helped thousands
-          of students sharpen their skills, win tournaments, and gain hundreds of rating
-          points. I'm also a Chessable author, content creator, and active tournament player
-          currently pursuing the International Master title.
+          I'm Dalton Perrine, a FIDE Master, USCF National Master, and 2x Ohio State Champion.
+          I have 23+ years of competitive experience and 12+ years of full-time coaching.
+          Hundreds of students have taken thousands of lessons with me, and many have won
+          tournaments and gained hundreds of rating points. I'm also a Chessable author, the
+          co-founder of Chessalyz.ai, a content creator, and an active tournament player going
+          for the International Master title.
         </p>
         <p>
           Whether you're a beginner looking to build a foundation or an experienced tournament
@@ -187,57 +213,46 @@ const offerings = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 3 — FEATURED VIDEO
+       SECTION 5 — WHAT MY STUDENTS SAY
   ════════════════════════════════════════════════════════════════════════ -->
   <section class="bg-white section-pad">
     <div class="container-max">
-
-      <!-- Heading -->
-      <div class="text-center mb-10">
-        <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-4">
-          Watch &amp; Learn
+      <div class="text-center mb-12">
+        <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-3">
+          What My Students Say
         </h2>
-        <p class="font-inter text-text-secondary text-lg max-w-xl mx-auto leading-relaxed">
-          Check out some of my educational content on YouTube, where I break
-          down openings, strategy, and real tournament games.
-        </p>
       </div>
-
-      <!-- Responsive 16:9 video embed -->
-      <div class="max-w-3xl mx-auto">
-        <div class="relative w-full rounded-xl overflow-hidden shadow-[0_8px_40px_rgba(27,31,59,0.14)]" style="padding-top: 56.25%;">
-          <iframe
-            class="absolute inset-0 w-full h-full"
-            src="https://www.youtube.com/embed/ZtVEBcOCgNo"
-            title="FM Dalton Perrine — Chess Lesson"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen
-            loading="lazy"
-          ></iframe>
-        </div>
-      </div>
-
-      <!-- YouTube link -->
-      <div class="text-center mt-6">
+      <ResultTestimonials />
+      <div class="text-center mt-10">
         <a
-          href="https://www.youtube.com/@DaltonPerrine"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/testimonials"
           class="inline-flex items-center gap-2 font-inter font-semibold text-gold hover:text-gold-hover transition-colors duration-150 group"
         >
-          See more on YouTube
+          Read more testimonials
           <span aria-hidden="true" class="transition-transform duration-150 group-hover:translate-x-1">→</span>
         </a>
       </div>
-
     </div>
   </section>
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 4 — WHAT I OFFER
+       SECTION 6 — CTA
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-off-white section-pad">
+  <section class="bg-off-white py-14 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl mx-auto text-center flex flex-col items-center gap-6">
+      <p class="font-playfair text-navy text-2xl sm:text-3xl font-bold leading-snug">
+        Want to know what's costing you games?
+      </p>
+      <CtaButtons location="home-mid" note="Free 20-minute call. I look at your games before we talk." />
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 7 — WHAT I OFFER
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-white section-pad">
     <div class="container-max">
 
       <!-- Heading -->
@@ -283,47 +298,57 @@ const offerings = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 5 — TESTIMONIAL HIGHLIGHTS
+       SECTION 8 — WATCH & LEARN
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-white section-pad">
+  <section class="bg-off-white section-pad">
     <div class="container-max">
 
       <!-- Heading -->
-      <div class="text-center mb-12">
-        <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-3">
-          What My Students Say
+      <div class="text-center mb-10">
+        <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-4">
+          Watch &amp; Learn
         </h2>
-        <div class="flex justify-center gap-1 text-gold text-lg" aria-label="5 stars">
-          {'★★★★★'}
+        <p class="font-inter text-text-secondary text-lg max-w-xl mx-auto leading-relaxed">
+          Check out some of my educational content on YouTube, where I break
+          down openings, strategy, and real tournament games.
+        </p>
+      </div>
+
+      <!-- Responsive 16:9 video embed -->
+      <div class="max-w-3xl mx-auto">
+        <div class="relative w-full rounded-xl overflow-hidden shadow-[0_8px_40px_rgba(27,31,59,0.14)]" style="padding-top: 56.25%;">
+          <iframe
+            class="absolute inset-0 w-full h-full"
+            src="https://www.youtube.com/embed/ZtVEBcOCgNo"
+            title="FM Dalton Perrine — Chess Lesson"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>
         </div>
       </div>
 
-      <!-- Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {testimonials.map(({ quote, attribution }) => (
-          <div class="card flex flex-col gap-5">
-            <!-- Quote mark -->
-            <span class="text-gold text-5xl font-playfair leading-none select-none" aria-hidden="true">&ldquo;</span>
-            <!-- Quote text -->
-            <p class="font-inter text-text-secondary text-sm leading-relaxed italic flex-grow -mt-4">
-              {quote}
-            </p>
-            <!-- Attribution -->
-            <p class="font-inter font-semibold text-navy text-sm mt-auto pt-4 border-t border-navy/8">
-              {attribution}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <!-- Link to full testimonials page -->
-      <div class="text-center mt-10">
+      <!-- YouTube link -->
+      <div class="text-center mt-6">
         <a
-          href="/testimonials"
+          href="https://www.youtube.com/@DaltonPerrine"
+          target="_blank"
+          rel="noopener noreferrer"
           class="inline-flex items-center gap-2 font-inter font-semibold text-gold hover:text-gold-hover transition-colors duration-150 group"
         >
-          Read more testimonials
+          See more on YouTube
           <span aria-hidden="true" class="transition-transform duration-150 group-hover:translate-x-1">→</span>
+        </a>
+      </div>
+
+      <!-- Leak Review -->
+      <div class="max-w-3xl mx-auto mt-10 rounded-xl bg-white shadow-card px-7 py-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        <p class="font-inter text-navy text-base leading-relaxed flex-grow">
+          <strong class="font-semibold">Want your game reviewed?</strong>
+          Every week I pick one viewer's game for a Leak Review.
+        </p>
+        <a href="/review" class="btn-outline text-sm text-center flex-shrink-0">
+          Submit a Game
         </a>
       </div>
 
@@ -332,7 +357,7 @@ const offerings = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 6 — NEWSLETTER CTA
+       SECTION 9 — NEWSLETTER
   ════════════════════════════════════════════════════════════════════════ -->
   <section class="bg-navy relative overflow-hidden">
     <!-- Subtle chessboard texture (mirrors hero) -->

@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CtaBand from '../components/CtaBand.astro';
 
 const questionnaire = [
   'What is your name?',
@@ -34,7 +35,7 @@ const timeline = [
   {
     phase: 'After',
     icon: '📝',
-    label: 'Detailed notes & homework emailed to you',
+    label: 'Notes, recording & homework in your portal',
   },
 ];
 ---
@@ -110,8 +111,8 @@ const timeline = [
 
       <div class="flex flex-col gap-5 font-inter text-text-secondary text-base lg:text-[1.05rem] leading-relaxed">
         <p>
-          Once you've reached out through my contact form, I'll send you a short questionnaire
-          by email to get to know you and your chess background. Here's what I'll ask:
+          After you sign up (after your free diagnosis, or by buying a package), I email you to
+          set your weekly lesson time and send a short questionnaire. Here's what I'll ask:
         </p>
       </div>
 
@@ -136,8 +137,8 @@ const timeline = [
       </ol>
 
       <p class="font-inter text-text-secondary text-base lg:text-[1.05rem] leading-relaxed mt-7">
-        Once you've answered the questionnaire and made payment for your first lesson, we'll
-        schedule a day and time that works for both of us.
+        Once you've filled it out, you're all set. We'll meet at the same time each week, so
+        training becomes a habit.
       </p>
 
     </div>
@@ -260,17 +261,18 @@ const timeline = [
       </h2>
 
       <p class="font-inter text-text-secondary text-base lg:text-[1.05rem] leading-relaxed mb-8">
-        At the end of our session, I'll send you an email with detailed notes from the lesson
-        along with personalized homework tailored to the areas we identified. Future lessons will
+        After each lesson, I upload your lesson notes, the video recording, and personalized
+        homework to your private student portal. I'll email you as soon as it's ready. Future lessons will
         build on what we covered and continue to expand on your weak areas as your game develops.
         I periodically re-evaluate your strengths and weaknesses as you grow, so your training
         plan evolves with you.
       </p>
 
       <!-- After-lesson deliverables -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { icon: '📧', title: 'Lesson Notes', desc: 'Detailed written summary emailed after every session' },
+          { icon: '📂', title: 'Lesson Notes', desc: 'Detailed written summary in your student portal after every session' },
+          { icon: '🎥', title: 'Video Recording', desc: 'Watch the lesson again anytime in your portal' },
           { icon: '📝', title: 'Homework', desc: 'Personalized assignments targeting your specific weak areas' },
           { icon: '📈', title: 'Progress Tracking', desc: 'Ongoing re-evaluation as your game develops and grows' },
         ].map(({ icon, title, desc }) => (
@@ -287,66 +289,36 @@ const timeline = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 6 — NOT SURE YET?
+       SECTION 6 — NOT SURE YET? FREE GAME DIAGNOSIS
   ════════════════════════════════════════════════════════════════════════ -->
   <section class="bg-off-white section-pad">
     <div class="max-w-2xl mx-auto px-0 text-center flex flex-col items-center gap-6">
-
-      <span class="text-4xl select-none" aria-hidden="true">🤔</span>
 
       <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold leading-snug">
         Not Sure Yet?
       </h2>
 
       <p class="font-inter text-text-secondary text-base lg:text-[1.05rem] leading-relaxed max-w-xl">
-        If you'd like to ask me questions or learn more about how online chess lessons work
-        before committing, you can book a free 15-minute consultation call. No pressure, no
-        obligation, just a conversation about your chess and how I can help.
+        Book a free game diagnosis. Before we talk, I go through your recent games. On the
+        20-minute call, I show you the biggest leak costing you points and how I'd fix it.
+        No pressure either way.
       </p>
 
-      <a
-        href="https://daltonperrine.setmore.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn-gold text-base px-9 py-3.5"
-      >
-        Book a Free Consultation
+      <a href="/diagnosis" class="btn-gold text-base px-9 py-3.5" data-cta="diagnosis" data-cta-location="first-lesson-not-sure">
+        Book a Free Game Diagnosis
       </a>
-
-      <div class="flex flex-col items-center gap-3">
-        <span class="font-inter text-text-secondary text-sm">Or jump right in:</span>
-        <a
-          href="/pricing"
-          class="inline-block border-2 border-gold text-gold font-inter font-semibold px-8 py-3 rounded-lg
-                 transition-all duration-200 ease-in-out
-                 hover:bg-gold hover:text-white hover:-translate-y-0.5 hover:shadow-md
-                 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2"
-        >
-          See Pricing &amp; Book a Lesson
-        </a>
-      </div>
 
     </div>
   </section>
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       CLOSING NAVY BAND
+       CLOSING
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-navy relative overflow-hidden">
-    <div
-      aria-hidden="true"
-      class="absolute inset-0 opacity-[0.035] pointer-events-none"
-      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
-    ></div>
-    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
-      <p class="font-playfair text-off-white/80 text-lg font-medium text-center sm:text-left">
-        Still have questions? I'm happy to answer them.
-      </p>
-      <a href="/contact" class="btn-gold flex-shrink-0">
-        Contact Me
-      </a>
-    </div>
-  </section>
+  <CtaBand
+    heading="Ready When You Are"
+    text="Start with a free game diagnosis, or pick a package if you're ready to go."
+    location="first-lesson-closing"
+  />
 
 </Layout>

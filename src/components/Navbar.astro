@@ -1,10 +1,9 @@
 ---
-const navLinks = [
+const navLinks: { href: string; label: string; external?: boolean }[] = [
   { href: '/',             label: 'Home' },
   { href: '/about',        label: 'About' },
   { href: '/coaching',     label: 'Coaching' },
   { href: '/pricing',      label: 'Pricing' },
-  { href: 'https://chessalyz.ai/', label: 'Chessalyz.ai', external: true },
   { href: '/testimonials', label: 'Testimonials' },
   { href: '/blog',         label: 'Blog' },
   { href: '/content',      label: 'Content' },
@@ -52,8 +51,8 @@ const currentPath = Astro.url.pathname;
 
       <!-- Desktop CTA -->
       <div class="hidden lg:block flex-shrink-0">
-        <a href="/pricing" class="btn-gold text-sm py-2 px-5">
-          Book a Lesson
+        <a href="/diagnosis" class="btn-gold text-sm py-2 px-5" data-cta="diagnosis" data-cta-location="header-desktop">
+          Free Game Diagnosis
         </a>
       </div>
 
@@ -97,8 +96,8 @@ const currentPath = Astro.url.pathname;
         </a>
       ))}
       <div class="mt-3 pt-3 border-t border-white/10">
-        <a href="/pricing" class="btn-gold block text-center text-sm">
-          Book a Lesson
+        <a href="/diagnosis" class="btn-gold block text-center text-sm" data-cta="diagnosis" data-cta-location="header-mobile">
+          Free Game Diagnosis
         </a>
       </div>
     </nav>

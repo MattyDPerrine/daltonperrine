@@ -1,0 +1,81 @@
+---
+/**
+ * The sitewide two-button pair.
+ *   Gold:    "Book a Free Game Diagnosis" -> /diagnosis
+ *   Outline: "See Lesson Packages"        -> /pricing
+ *
+ * Props
+ *   dark     - true when placed on a navy background
+ *   align    - 'center' | 'start' | 'responsive' (center on mobile, left on desktop)
+ *   size     - 'md' | 'lg'
+ *   note     - optional small line under the buttons
+ *   location - label sent to Google Analytics with the click (e.g. "home-hero")
+ *   hideSecondary - only show the gold button
+ */
+interface Props {
+  dark?: boolean;
+  align?: 'center' | 'start' | 'responsive';
+  size?: 'md' | 'lg';
+  note?: string;
+  location?: string;
+  hideSecondary?: boolean;
+}
+
+const {
+  dark = false,
+  align = 'center',
+  size = 'lg',
+  note,
+  location = 'unspecified',
+  hideSecondary = false,
+} = Astro.props;
+
+const justify = {
+  center: 'justify-center items-center',
+  start: 'justify-start items-start',
+  responsive: 'justify-center lg:justify-start items-center lg:items-start',
+}[align];
+
+const textAlign = {
+  center: 'text-center',
+  start: 'text-left',
+  responsive: 'text-center lg:text-left',
+}[align];
+
+const pad = size === 'lg' ? 'px-8 py-3.5 text-base' : 'px-6 py-3 text-sm';
+
+const outline = dark
+  ? `inline-block border-2 border-gold text-gold font-inter font-semibold rounded-lg text-center
+     transition-all duration-200 ease-in-out
+     hover:bg-gold hover:text-white hover:-translate-y-0.5 hover:shadow-md
+     focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-navy`
+  : 'btn-outline text-center';
+---
+
+<div class:list={['flex flex-col gap-3', justify]}>
+  <div class:list={['flex flex-col sm:flex-row gap-4 w-full sm:w-auto', justify]}>
+    <a
+      href="/diagnosis"
+      class:list={['btn-gold text-center', pad]}
+      data-cta="diagnosis"
+      data-cta-location={location}
+    >
+      Book a Free Game Diagnosis
+    </a>
+    {!hideSecondary && (
+      <a
+        href="/pricing"
+        class:list={[outline, pad]}
+        data-cta="packages"
+        data-cta-location={location}
+      >
+        See Lesson Packages
+      </a>
+    )}
+  </div>
+  {note && (
+    <p class:list={['font-inter text-sm', textAlign, dark ? 'text-off-white/60' : 'text-text-secondary']}>
+      {note}
+    </p>
+  )}
+</div>

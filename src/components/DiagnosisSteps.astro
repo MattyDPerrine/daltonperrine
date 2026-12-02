@@ -1,0 +1,34 @@
+---
+/**
+ * "How the free diagnosis works" three steps. Used on the homepage and /diagnosis.
+ */
+const steps = [
+  {
+    title: 'Pick a time.',
+    body: 'Tell me your username, rating and goal. It takes two minutes.',
+  },
+  {
+    title: 'I study your games.',
+    body: 'Before we talk, I go through your recent games and look for patterns.',
+  },
+  {
+    title: 'We talk for 20 minutes.',
+    body: "I show you the biggest leak costing you points and how I'd fix it. If lessons make sense, I'll explain how they work. No pressure either way.",
+  },
+];
+---
+
+<ol class="grid grid-cols-1 md:grid-cols-3 gap-6" role="list">
+  {steps.map(({ title, body }, i) => (
+    <li class="card flex flex-col gap-4">
+      <div
+        class="w-12 h-12 rounded-full bg-gold flex items-center justify-center shadow-[0_4px_16px_rgba(201,162,39,0.30)]"
+        aria-hidden="true"
+      >
+        <span class="font-playfair text-white text-xl font-bold leading-none">{i + 1}</span>
+      </div>
+      <h3 class="font-playfair text-navy text-xl font-semibold leading-snug">{title}</h3>
+      <p class="font-inter text-text-secondary text-sm leading-relaxed">{body}</p>
+    </li>
+  ))}
+</ol>

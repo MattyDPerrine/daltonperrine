@@ -1,0 +1,251 @@
+---
+import Layout from '../layouts/Layout.astro';
+import DiagnosisSteps from '../components/DiagnosisSteps.astro';
+import ResultTestimonials from '../components/ResultTestimonials.astro';
+
+const SETMORE_URL = 'https://daltonperrine.setmore.com/';
+
+const benefits = [
+  'I go through your recent games before the call.',
+  'I show you the one or two leaks costing you the most points.',
+  'You leave knowing what to work on next, whether you take lessons or not.',
+];
+
+const faqs = [
+  {
+    q: 'Is it really free?',
+    a: "Yes. It's how we both find out if we're a good fit.",
+    html: "Yes. It's how we both find out if we're a good fit.",
+  },
+  {
+    q: 'Do I need to prepare anything?',
+    a: 'Just your Chess.com or Lichess username. If a recent loss is bugging you, bring it.',
+    html: 'Just your Chess.com or Lichess username. If a recent loss is bugging you, bring it.',
+  },
+  {
+    q: 'What happens on the call?',
+    a: 'We talk about your goals, I show you what I found in your games, and if it makes sense, I explain how lessons work.',
+    html: 'We talk about your goals, I show you what I found in your games, and if it makes sense, I explain how lessons work.',
+  },
+  {
+    q: "I'm ready to start now. Do I need the call?",
+    a: 'No. Head to Lessons & Pricing and pick a package.',
+    html: 'No. Head to <a href="/pricing" class="text-gold hover:text-gold-hover underline underline-offset-2">Lessons &amp; Pricing</a> and pick a package.',
+  },
+  {
+    q: 'Do you coach kids?',
+    a: "Sometimes. Most of my students are adults, but I take on younger players case by case. Mention it when you book. If it's a fit, a parent should join the diagnosis call.",
+    html: "Sometimes. Most of my students are adults, but I take on younger players case by case. Mention it when you book. If it's a fit, a parent should join the diagnosis call.",
+  },
+];
+---
+
+<Layout
+  title="Free Game Diagnosis | FM Dalton Perrine"
+  description="Book a free 20-minute game diagnosis with FIDE Master Dalton Perrine. I go through your recent games before the call and show you the biggest leak costing you points."
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": faqs.map(({ q, a }) => ({
+        "@type": "Question",
+        "name": q,
+        "acceptedAnswer": { "@type": "Answer", "text": a },
+      })),
+    })} />
+  </Fragment>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 1 — HERO
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-navy relative overflow-hidden">
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 opacity-[0.035] pointer-events-none"
+      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
+    ></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24 text-center flex flex-col items-center gap-6">
+      <span class="inline-block font-inter text-gold text-xs font-semibold tracking-[0.2em] uppercase">
+        Free · 20 Minutes · Zoom
+      </span>
+      <h1 class="font-playfair text-white text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
+        Free Game Diagnosis
+      </h1>
+      <p class="font-inter text-off-white/75 text-lg max-w-xl mx-auto leading-relaxed">
+        Find out what's really costing you games. Free, 20 minutes, on Zoom.
+      </p>
+      <a href="#book" class="btn-gold text-base px-10 py-4 mt-2">
+        Pick a Time
+      </a>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 2 — WHAT YOU GET
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-off-white section-pad">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-8 text-center">
+        What You Get
+      </h2>
+      <ul class="flex flex-col gap-4" role="list">
+        {benefits.map((b) => (
+          <li class="flex items-start gap-4 bg-white rounded-xl px-6 py-5 shadow-card">
+            <span
+              class="flex-shrink-0 w-8 h-8 rounded-full bg-gold text-white flex items-center justify-center font-bold leading-none"
+              aria-hidden="true"
+            >✓</span>
+            <p class="font-inter text-navy font-medium text-base leading-relaxed pt-0.5">{b}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 3 — HOW IT WORKS
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-white section-pad">
+    <div class="container-max">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-12 text-center">
+        How It Works
+      </h2>
+      <DiagnosisSteps />
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 4 — WHO IT'S FOR + PRICE
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-off-white section-pad">
+    <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="card flex flex-col gap-3">
+        <h2 class="font-playfair text-navy text-2xl font-bold">Who It's For</h2>
+        <p class="font-inter text-text-secondary text-base leading-relaxed">
+          Adults rated about 800 to 2100 who want to get better and are willing to put in the work.
+        </p>
+      </div>
+      <div class="card flex flex-col gap-3">
+        <h2 class="font-playfair text-navy text-2xl font-bold">What It Costs After</h2>
+        <p class="font-inter text-text-secondary text-base leading-relaxed">
+          If you want to keep working together after the call, lessons are $125 an hour, with
+          <a href="/pricing" class="text-gold hover:text-gold-hover underline underline-offset-2">packages available</a>.
+          No pressure to decide on the call.
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 5 — PROOF
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-white section-pad">
+    <div class="container-max">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-12 text-center">
+        What Students Say
+      </h2>
+      <ResultTestimonials />
+      <div class="text-center mt-10">
+        <a
+          href="/testimonials"
+          class="inline-flex items-center gap-2 font-inter font-semibold text-gold hover:text-gold-hover transition-colors duration-150 group"
+        >
+          Read more testimonials
+          <span aria-hidden="true" class="transition-transform duration-150 group-hover:translate-x-1">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 6 — BOOKING
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section id="book" class="bg-navy relative overflow-hidden scroll-mt-20">
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 opacity-[0.035] pointer-events-none"
+      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
+    ></div>
+    <div class="relative section-pad">
+      <div class="max-w-xl mx-auto text-center flex flex-col items-center gap-6">
+        <h2 class="font-playfair text-gold text-3xl sm:text-4xl font-bold leading-snug">
+          Book Your Free Game Diagnosis
+        </h2>
+        <p class="font-inter text-off-white/75 text-lg leading-relaxed">
+          Pick a time that works for you. Have your Chess.com or Lichess username ready.
+        </p>
+        <!-- Setmore booking widget (opens the booking calendar in a popup) -->
+        <script is:inline id="anywhere_book_now_script" src="https://assets.setmore.com/integration/book-now/live/v1/anywhere-book-now.js"></script>
+        <button
+          id="Anywhere_button_iframe"
+          type="button"
+          class="anywhere-book-now-button btn-gold text-base px-12 py-4 cursor-pointer"
+          data-booking-url="https://daltonperrine.setmore.com"
+          data-new-tab="false"
+        >
+          Pick a Time
+        </button>
+        <p class="font-inter text-off-white/50 text-sm">
+          Calendar not opening?
+          <a
+            href={SETMORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline underline-offset-2 hover:text-gold"
+            data-cta-location="diagnosis-booking-fallback"
+          >Open my booking page</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 7 — FAQ
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-white section-pad">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-10 text-center">
+        Questions
+      </h2>
+      <div class="flex flex-col divide-y divide-navy/8 border border-navy/8 rounded-xl overflow-hidden">
+        {faqs.map(({ q, html }) => (
+          <details class="group bg-white">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-4 px-6 py-5 hover:bg-off-white/60 transition-colors duration-150">
+              <span class="font-playfair text-navy font-semibold text-base leading-snug">{q}</span>
+              <span
+                class="flex-shrink-0 w-6 h-6 rounded-full bg-gold/10 flex items-center justify-center text-gold transition-transform duration-300 group-open:rotate-180"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
+                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+                </svg>
+              </span>
+            </summary>
+            <p class="font-inter text-text-secondary text-sm leading-relaxed px-6 pb-5" set:html={html} />
+          </details>
+        ))}
+      </div>
+
+      <div class="text-center mt-12 flex flex-col items-center gap-4">
+        <a href="#book" class="btn-gold text-base px-10 py-4">Pick a Time</a>
+        <a
+          href="/pricing"
+          class="inline-flex items-center gap-2 font-inter font-semibold text-sm text-gold hover:text-gold-hover transition-colors duration-150 group"
+          data-cta="packages"
+          data-cta-location="diagnosis-faq"
+        >
+          Ready to start now? See Lesson Packages
+          <span aria-hidden="true" class="transition-transform duration-150 group-hover:translate-x-1">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</Layout>

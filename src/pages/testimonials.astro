@@ -1,5 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import ResultTestimonials from '../components/ResultTestimonials.astro';
+import { resultTestimonials } from '../data/testimonials';
 
 const items = [
   {
@@ -15,16 +18,11 @@ const items = [
   },
   { type: 'quote', quote: "Great coach... gave me important things to work on.", attribution: '— Blake' },
   { type: 'graph', student: 'Eric', images: ['/images/eric-testimonial-graph.png'] },
-  { type: 'quote', quote: "I've had a great experience working with Dalton. He has no problem putting together lessons based on a specific request, changing plans at the last minute, or covering a wide range of topics (from calculation, planning, or opening prep). While working with him, I have set new personal bests in blitz, rapid, and classical chess. I have noticed an increase in my ability to calculate deeper and recognize opponents' resources when calculating tactics. Highly recommended for adult improvers. Lastly, Dalton seems willing to work with your preferred style of learning and progress rather than imposing his own structure on you.", attribution: '— Brendan' },
   { type: 'graph', student: 'Brendan', images: ['/images/brendan-testimonial-graph1.png', '/images/brendan-testimonial-graph2.png'] },
-  { type: 'quote', quote: "Dalton hasn't just helped improve my OTB rating by hundreds of points. He's also given me a genuine love for the game that I'll carry with me for the rest of my life.", attribution: '— Nate' },
   { type: 'graph', student: 'Nate', images: ['/images/nate-testimonial-graph.png'] },
   { type: 'quote', quote: "Since starting lessons with Dalton Perrine, I have grown into a far stronger and more confident chess player, and my love for the game has grown just as much. Dalton comes prepared to sessions not only with excellent lesson plans, but also with a focused and encouraging attitude. In addition, Dalton's scheduling flexibility stands out above most coaches of any sport or hobby, and he has been able to accommodate my conflicts and changes with grace. Far more times than I would like to admit, I have canceled minutes before a lesson, expecting a frustrated or disappointed response, only to receive a kind and understanding email ending with \"See you next week!\" Whether you are trying to reach the next serious level of chess, or just trying to get a little better in a casual way, Dalton is the guy for you.", attribution: '— Paul' },
   { type: 'graph', student: 'Paul', images: ['/images/paul-testimonial-graph.png'] },
-  { type: 'quote', quote: 'I had loved chess as a child but never played or learned seriously. In 2021 I decided that I wanted to be a "competent" chess player but was struggling to keep above 1000 rapid on chess.com. I figured 1500 was competent but I am older and have a demanding career so I needed help. Dalton Perrine helped me understand and improve in ways I wouldn\'t have been able to on my own. I look forward to our lessons and never feel judged for not seeing something. I am beyond competent now but have set new goals with his help.', attribution: '— Rick' },
   { type: 'graph', student: 'Rick', images: ['/images/rick-testimonial-graph.png'] },
-  { type: 'quote', quote: "I've been working with Dalton for about a year and a half now, and I've really seen my chess improve. He personalizes the lessons to what you need to work on and also does a great job going over games, looking for new ideas. I've seen my rating go up by almost 200 points since that time and I'm excited to keep working with him.", attribution: '— Hunter' },
-  { type: 'quote', quote: 'Dalton is an excellent chess teacher, systematic and patient. I have made great progress with the help of his coaching. As an "adult improver," Dalton\'s interactive, personalized lessons have helped me gain an understanding of the game as well as the confidence to participate in OTB tournaments. I highly recommend Dalton for anyone who would like to improve in chess.', attribution: '— Debbie' },
   { type: 'quote', quote: "I started studying with Dalton two years ago after purchasing his Benko Gambit course. I wanted to work with Dalton on just the Benko but he quickly helped me understand that the road to chess improvement isn't just working on an opening, it's working on your entire game. Dalton analyzed some of my games with me and helped me identify the weak areas of my play. We worked together to develop a plan to improve and I have seen huge results since, including one upset win of a 1950 player in a tournament. My strategic and positional understanding have greatly improved because of Dalton's tutelage and I would not be the player I am now without his assistance. I have come to admire Dalton's work ethic, his passion for helping his students improve, and his creativity. Dalton is an excellent coach who will help you get better. You must do the work, but he will be with you every step of the way to help you improve.", attribution: '— Bill' },
   { type: 'quote', quote: 'Sign up for lessons immediately! I received an excellent breakdown of some of my games. What I really enjoyed was the clear explanations to my questions, the book recommendations, and the clear plan to improve my chess. Just sign up!', attribution: '— Marc' },
   { type: 'graph', student: 'Addison', images: ['/images/addison-testimonial-graph1.png', '/images/addison-testimonial-graph2.png'] },
@@ -46,12 +44,12 @@ const items = [
   { type: 'quote', quote: "Dalton is an excellent teacher and I highly recommend his services! He greatly helped me improve my middlegame planning as well as my positional understanding. He personalizes each lesson as well as the homework assignments. He's very good at what he does.", attribution: '— Henry' },
   { type: 'quote', quote: "Great Teacher! Helped me a lot with my tactical recognition and helped me realize how to look and understand my opponent's threats.", attribution: '— Rishit' },
   { type: 'graph', student: 'Samir', images: ['/images/samir-testimonial-graph.png'] },
-  { type: 'quote', quote: "Perhaps this run of form will end soon but since I first contacted you I haven't lost a game and my ECF rating has increased from 1911 to an all-time high above 1960 (still to be updated). I think my FIDE should be knocking on 1900 too after this weekend too. I also got somewhat lucky in the opening but was able to beat my club's top player in under 20 moves...", attribution: '— Ben' },
   { type: 'quote', quote: "This teacher is not just a skilled advisor, but also a mentor! Very professional. He helped to answer some novice questions of mine, that I think will really up my game.", attribution: '— Julian' },
   { type: 'quote', quote: "Good lesson. Gave me loads of time and had a good grasp of my strengths and weaknesses even though it was only our first session.", attribution: '— Roger' },
 ];
 
-const testimonialCount = items.filter(i => i.type === 'quote').length;
+const featuredNames = resultTestimonials.map((t) => t.name);
+const testimonialCount = items.filter(i => i.type === 'quote').length + featuredNames.length;
 ---
 
 <Layout
@@ -83,6 +81,24 @@ const testimonialCount = items.filter(i => i.type === 'quote').length;
       <p class="font-inter text-off-white/70 text-lg max-w-xl mx-auto leading-relaxed">
         Don't just take my word for it. Here's what students have to say about working with me.
       </p>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 1B — RESULTS (lead with clear results)
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-off-white section-pad">
+    <div class="container-max">
+      <div class="text-center mb-12">
+        <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-2">
+          Student Results
+        </h2>
+        <p class="font-inter text-text-secondary text-base">
+          In their own words.
+        </p>
+      </div>
+      <ResultTestimonials names={featuredNames} />
     </div>
   </section>
 
@@ -121,7 +137,7 @@ const testimonialCount = items.filter(i => i.type === 'quote').length;
   <!-- ═══════════════════════════════════════════════════════════════════════
        SECTION 3 — ALL TESTIMONIALS  (masonry columns)
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-off-white section-pad">
+  <section class="bg-white section-pad">
     <div class="container-max">
 
       <div class="text-center mb-12">
@@ -227,48 +243,10 @@ const testimonialCount = items.filter(i => i.type === 'quote').length;
   <!-- ═══════════════════════════════════════════════════════════════════════
        SECTION 4 — CTA
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-navy relative overflow-hidden">
-    <div
-      aria-hidden="true"
-      class="absolute inset-0 opacity-[0.035] pointer-events-none"
-      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
-    ></div>
-    <div class="relative section-pad">
-      <div class="max-w-xl mx-auto text-center flex flex-col items-center gap-6">
-
-        <!-- Stars -->
-        <div class="flex gap-1.5" aria-label="5 stars">
-          {Array(5).fill(null).map(() => (
-            <svg viewBox="0 0 20 20" fill="currentColor" class="w-6 h-6 text-gold" aria-hidden="true">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-            </svg>
-          ))}
-        </div>
-
-        <h2 class="font-playfair text-gold text-3xl sm:text-4xl font-bold leading-snug">
-          Ready to Join Them?
-        </h2>
-        <p class="font-inter text-off-white/70 text-lg leading-relaxed">
-          Every one of these students started exactly where you are.<br />Let's get to work.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 mt-2">
-          <a href="/pricing" class="btn-gold text-base px-10 py-4">
-            Book a Lesson
-          </a>
-          <a
-            href="https://daltonperrine.setmore.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-block border-2 border-gold text-gold font-inter font-semibold px-8 py-4 rounded-lg
-                   transition-all duration-200 ease-in-out
-                   hover:bg-gold hover:text-white hover:-translate-y-0.5 hover:shadow-md
-                   focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-navy"
-          >
-            Free Consultation
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <CtaBand
+    heading="Ready to Join Them?"
+    text="Every one of these students started exactly where you are. Let's get to work."
+    location="testimonials-closing"
+  />
 
 </Layout>

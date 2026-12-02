@@ -1,0 +1,43 @@
+---
+/**
+ * Grid of result testimonials with a bold result label above each quote.
+ *   names - which students to show (defaults to the top three)
+ *   short - use the shorter excerpt instead of the full quote
+ *   cols  - columns on desktop (1, 2 or 3)
+ */
+import { pick, topThree, type ResultTestimonial } from '../data/testimonials';
+
+interface Props {
+  names?: string[];
+  short?: boolean;
+  cols?: 1 | 2 | 3;
+}
+
+const { names, short = false, cols = 3 } = Astro.props;
+const list: ResultTestimonial[] = names ? pick(names) : topThree;
+
+const grid = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-1 md:grid-cols-2',
+  3: 'grid-cols-1 md:grid-cols-3',
+}[cols];
+---
+
+<div class:list={['grid gap-6', grid]}>
+  {list.map(({ name, label, quote, short: excerpt }) => (
+    <figure class="card flex flex-col gap-4">
+      <p class="font-inter font-bold text-navy text-base leading-snug">
+        {label}
+      </p>
+      <div class="flex gap-0.5 text-gold text-sm" aria-label="5 stars">{'★★★★★'}</div>
+      <blockquote class="flex-grow">
+        <p class="font-inter text-text-secondary text-sm leading-relaxed italic">
+          &ldquo;{short ? excerpt : quote}&rdquo;
+        </p>
+      </blockquote>
+      <figcaption class="font-inter font-semibold text-navy text-sm pt-3 border-t border-navy/8 mt-auto">
+        {name}
+      </figcaption>
+    </figure>
+  ))}
+</div>

@@ -1,5 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CtaButtons from '../components/CtaButtons.astro';
+import CtaBand from '../components/CtaBand.astro';
 
 const credentials = [
   {
@@ -11,8 +13,8 @@ const credentials = [
     description: 'Title earned in 2011. Highest USCF rating: 2362.',
   },
   {
-    label: '2025 Ohio State Champion',
-    description: 'Won the Ohio State Championship.',
+    label: '2x Ohio State Champion',
+    description: 'Won the Ohio State Championship in 2025 and 2026.',
   },
   {
     label: '12+ Years Coaching',
@@ -28,16 +30,25 @@ const credentials = [
     label: '3 GM Scalps',
     description: 'Defeated three Grandmasters in over-the-board tournament play.',
   },
+  {
+    label: 'Chessalyz.ai Co-Founder',
+    description: 'Co-founder of Chessalyz.ai, a chess game analysis site.',
+  },
+  {
+    label: 'Chess.com Top Blogger',
+    description: 'Named a Top Blogger on Chess.com.',
+  },
 ];
 
 const results = [
-  'Champion — 2025 Ohio State Championship',
-  '1st Place — 2024 Northeast Ohio Open',
-  '1st Place — 2024 Mayfield Summer Mayhem',
-  '1st Place — 2024 Great Northern Classic',
-  'Tie for 2nd Place — 2025 Joe Yun Memorial',
-  '2nd Place — 2020 Land of the Sky XXXIII',
-  'Tie for 1st — 2010 & 2011 U.S. Amateur Team South Championships',
+  'Champion: 2026 Ohio State Championship',
+  'Champion: 2025 Ohio State Championship',
+  '1st Place: 2024 Northeast Ohio Open',
+  '1st Place: 2024 Mayfield Summer Mayhem',
+  '1st Place: 2024 Great Northern Classic',
+  'Tie for 2nd Place: 2025 Joe Yun Memorial',
+  '2nd Place: 2020 Land of the Sky XXXIII',
+  'Tie for 1st: 2010 & 2011 U.S. Amateur Team South Championships',
   'Multiple 1st place finishes at Parma Quads',
   'Multiple 1st place finishes at Orlando Chess & Games Opens',
   'Multiple 1st place finishes at Central Florida Chess Club Tornados',
@@ -178,7 +189,7 @@ const profiles = [
           <p>
             My highest USCF rating is 2362 and my highest FIDE rating is 2374. I've defeated
             multiple Grandmasters over the board and have over 23 years of competitive tournament
-            experience. In 2025, I won the Ohio State Championship. I'm also a Chessable author
+            experience. I won the Ohio State Championship in 2025 and 2026. I'm also a Chessable author
             with multiple published courses, and I was shortlisted for Chessable's Best Author
             Support award in 2023.
           </p>
@@ -216,9 +227,7 @@ const profiles = [
           </p>
 
           <div class="pt-2">
-            <a href="/pricing" class="btn-gold self-start">
-              Book a Lesson
-            </a>
+            <CtaButtons align="start" size="md" location="about-bio" />
           </div>
 
         </div>
@@ -395,25 +404,10 @@ const profiles = [
   <!-- ═══════════════════════════════════════════════════════════════════════
        SECTION 6 — CTA
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-navy relative overflow-hidden">
-    <div
-      aria-hidden="true"
-      class="absolute inset-0 opacity-[0.035] pointer-events-none"
-      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
-    ></div>
-    <div class="relative py-12 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-xl mx-auto text-center flex flex-col items-center gap-6">
-        <h2 class="font-playfair text-gold text-3xl sm:text-4xl font-bold leading-snug">
-          Ready to Improve Your Chess?
-        </h2>
-        <p class="font-inter text-off-white/70 text-lg leading-relaxed">
-          Let's build a personalized plan around your<br />strengths, weaknesses, and goals.
-        </p>
-        <a href="/pricing" class="btn-gold text-base px-10 py-4 mt-2">
-          Book a Lesson
-        </a>
-      </div>
-    </div>
-  </section>
+  <CtaBand
+    heading="Ready to Improve Your Chess?"
+    text="Let's find what's costing you games and build a plan around your strengths, weaknesses, and goals."
+    location="about-closing"
+  />
 
 </Layout>

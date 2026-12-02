@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ResultTestimonials from '../components/ResultTestimonials.astro';
 
 interface PriceCard {
   name: string;
@@ -14,7 +15,7 @@ interface PriceCard {
 
 const withRecording: PriceCard[] = [
   {
-    name: 'Trial Lesson',
+    name: 'First Lesson',
     price: '$100',
     description: "Your first 1-hour session. I'll evaluate your game and create a personalized plan for future lessons.",
     buttonLabel: 'Get Started',
@@ -89,8 +90,8 @@ const otherServices = [
 ---
 
 <Layout
-  title="Chess Lesson Pricing | 1-on-1 Online Coaching with FM Dalton Perrine"
-  description="Transparent pricing for 1-on-1 online chess lessons with FM Dalton Perrine. Single sessions, multi-lesson packs, game analysis, and free consultations available."
+  title="Lessons & Pricing | 1-on-1 Online Chess Coaching with FM Dalton Perrine"
+  description="Lesson packages for 1-on-1 online chess coaching with FM Dalton Perrine. Pick a package, or start with a free 20-minute game diagnosis."
 >
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify({
@@ -109,7 +110,7 @@ const otherServices = [
       "offers": [
         {
           "@type": "Offer",
-          "name": "Trial Lesson (60 min, with recording)",
+          "name": "First Lesson (60 min, with recording)",
           "price": "100.00",
           "priceCurrency": "USD",
           "description": "A single 60-minute introductory chess lesson with video recording.",
@@ -165,7 +166,7 @@ const otherServices = [
         Transparent · No Hidden Fees
       </span>
       <h1 class="font-playfair text-white text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-5">
-        Lesson Pricing
+        Lessons &amp; Pricing
       </h1>
       <p class="font-inter text-off-white/70 text-lg max-w-xl mx-auto leading-relaxed">
         All lessons are conducted online via Chess.com or Lichess, with Zoom for
@@ -176,26 +177,31 @@ const otherServices = [
 
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       SECTION 2 — FREE CONSULTATION CALLOUT
+       SECTION 2 — TWO WAYS TO START
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-gold">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
-      <p class="font-inter text-navy font-medium text-base leading-relaxed max-w-lg">
-        <strong class="font-semibold">Not sure if coaching is right for you?</strong>{' '}
-        Book a free 15-minute consultation call. No pressure, no obligation.
-      </p>
-      <a
-        href="https://daltonperrine.setmore.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex-shrink-0 inline-block bg-navy text-white font-inter font-semibold px-6 py-3 rounded-lg
-               transition-all duration-200 ease-in-out
-               hover:bg-charcoal hover:shadow-md hover:-translate-y-0.5
-               focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2 focus:ring-offset-gold
-               whitespace-nowrap"
-      >
-        Book Free Consultation
-      </a>
+  <section class="bg-off-white px-4 sm:px-6 lg:px-8 py-12">
+    <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="relative rounded-xl bg-white ring-2 ring-gold shadow-card px-7 pt-8 pb-7 flex flex-col gap-4">
+        <span class="absolute -top-3 left-7 bg-gold text-white font-inter font-semibold text-[11px] tracking-wide uppercase px-3 py-1 rounded-full">
+          Recommended first step
+        </span>
+        <p class="font-inter text-navy text-base leading-relaxed flex-grow">
+          <strong class="font-semibold">Want to try me out first?</strong>
+          Book a free 20-minute game diagnosis.
+        </p>
+        <a href="/diagnosis" class="btn-gold text-center" data-cta="diagnosis" data-cta-location="pricing-two-ways">
+          Book a Free Game Diagnosis
+        </a>
+      </div>
+      <div class="rounded-xl bg-white shadow-card px-7 pt-8 pb-7 flex flex-col gap-4">
+        <p class="font-inter text-navy text-base leading-relaxed flex-grow">
+          <strong class="font-semibold">Ready to go?</strong>
+          Pick a package below. I'll email you within 24 hours to set your weekly lesson time.
+        </p>
+        <a href="#packages" class="btn-outline text-center">
+          See Packages Below
+        </a>
+      </div>
     </div>
   </section>
 
@@ -203,7 +209,7 @@ const otherServices = [
   <!-- ═══════════════════════════════════════════════════════════════════════
        SECTION 3 — WITH VIDEO RECORDING
   ════════════════════════════════════════════════════════════════════════ -->
-  <section class="bg-white section-pad">
+  <section id="packages" class="bg-white section-pad scroll-mt-20">
     <div class="container-max">
 
       <div class="text-center mb-3">
@@ -211,29 +217,30 @@ const otherServices = [
           1-on-1 Coaching
         </h2>
         <p class="font-inter text-text-secondary text-base max-w-xl mx-auto">
-          Lesson notes, video recording, and homework are uploaded to your personal student portal after every session.
+          Lesson notes, a video recording, and homework go into your private student portal after every lesson.
+          I'll email you when they're ready.
         </p>
       </div>
 
       <!-- Recording callout chip -->
       <div class="flex justify-center mt-4 mb-10">
         <span class="inline-flex items-center gap-2 bg-navy/5 border border-navy/10 text-navy font-inter text-xs font-semibold tracking-wide px-4 py-2 rounded-full">
-          <span aria-hidden="true">🎥</span>
-          Video recording emailed after every lesson
+          <span aria-hidden="true">📂</span>
+          Notes, recording and homework in your student portal
         </span>
       </div>
 
       <!-- Pricing grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-8 pt-4">
         {withRecording.map(({ name, price, description, buttonLabel, href, savings, popular, hidePerSession }) => (
           <div
             class:list={[
-              'relative flex flex-col rounded-xl bg-white border border-navy/8 shadow-card overflow-hidden transition-shadow duration-200 hover:shadow-lg',
-              popular ? 'ring-2 ring-gold' : '',
+              'relative flex flex-col rounded-xl shadow-card transition-shadow duration-200 hover:shadow-lg',
+              popular ? 'bg-gold/5 ring-2 ring-gold lg:-translate-y-2' : 'bg-white border border-navy/8',
             ]}
           >
             {popular && (
-              <div class="bg-gold text-white font-inter font-semibold text-xs tracking-wide uppercase text-center py-1.5 px-3">
+              <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gold text-white font-inter font-semibold text-[11px] tracking-wide uppercase py-1 px-3 rounded-full shadow-md">
                 ★ Most Popular
               </div>
             )}
@@ -272,6 +279,11 @@ const otherServices = [
             </div>
           </div>
         ))}
+      </div>
+
+      <!-- Short testimonials next to the packages -->
+      <div class="mt-14">
+        <ResultTestimonials names={['Hunter', 'Ben', 'Brendan']} short />
       </div>
 
     </div>
@@ -340,51 +352,66 @@ const otherServices = [
       </h2>
 
       <p class="font-inter text-text-secondary text-base lg:text-[1.05rem] leading-relaxed">
-        Click any button above to make your payment. Once payment is received, contact me using the form below or reach out on
-        Chess.com (username:{' '}
-        <a
-          href="https://www.chess.com/member/mattydperrine"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-gold hover:text-gold-hover underline underline-offset-2 transition-colors duration-150"
-        >
-          MattyDPerrine
-        </a>
-        ) so we can schedule your lesson at a time that works for both of us.
+        Pick a package above and pay through PayPal. You don't need to contact me first.
+        I'll reach out to you.
       </p>
 
       <!-- Step summary -->
-      <div class="w-full flex flex-col sm:flex-row items-stretch gap-3 text-left mt-2">
+      <ol class="w-full flex flex-col sm:flex-row items-stretch gap-3 text-left mt-2" role="list">
         {[
-          { n: '1', text: 'Choose your package and complete payment' },
-          { n: '2', text: 'Contact me to schedule your session' },
-          { n: '3', text: 'I study your games before we meet' },
+          { n: '1', text: 'Pick a package and pay.' },
+          { n: '2', text: "I'll email you within 24 hours to set your weekly lesson time and send a short questionnaire." },
+          { n: '3', text: 'I study your games before your first lesson.' },
         ].map(({ n, text }) => (
-          <div class="flex items-center gap-3 bg-off-white rounded-xl px-5 py-4 flex-1 shadow-card">
+          <li class="flex items-center gap-3 bg-off-white rounded-xl px-5 py-4 flex-1 shadow-card">
             <div class="flex-shrink-0 w-8 h-8 rounded-full bg-gold flex items-center justify-center shadow-[0_2px_10px_rgba(201,162,39,0.3)]">
               <span class="font-playfair text-white text-sm font-bold leading-none">{n}</span>
             </div>
             <p class="font-inter text-navy text-sm leading-snug">{text}</p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <!-- CTA buttons -->
-      <div class="flex flex-col sm:flex-row gap-4 mt-4">
-        <a href="/contact" class="btn-gold text-base px-8 py-3.5">
-          Contact Me
-        </a>
-        <a
-          href="/first-lesson"
-          class="inline-block border-2 border-gold text-gold font-inter font-semibold px-8 py-3.5 rounded-lg
-                 transition-all duration-200 ease-in-out
-                 hover:bg-gold hover:text-white hover:-translate-y-0.5 hover:shadow-md
-                 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2"
-        >
-          Learn About the First Lesson
-        </a>
-      </div>
+      <p class="font-inter text-navy font-medium text-base leading-relaxed">
+        Lessons happen at the same time each week, so training becomes a habit.
+      </p>
 
+      <a
+        href="/first-lesson"
+        class="inline-flex items-center gap-2 font-inter font-semibold text-gold hover:text-gold-hover transition-colors duration-150 group"
+      >
+        What happens in the first lesson
+        <span aria-hidden="true" class="transition-transform duration-150 group-hover:translate-x-1">→</span>
+      </a>
+
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SECTION 7 — POLICIES
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-off-white section-pad">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="font-playfair text-navy text-3xl sm:text-4xl font-bold mb-8 text-center">
+        Policies
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div class="card flex flex-col gap-2">
+          <h3 class="font-playfair text-navy text-lg font-semibold">Rescheduling</h3>
+          <p class="font-inter text-text-secondary text-sm leading-relaxed">
+            Need to move a lesson? Give me at least 24 hours' notice. Life happens, and I'm happy
+            to find another time that works.
+          </p>
+        </div>
+        <div class="card flex flex-col gap-2">
+          <h3 class="font-playfair text-navy text-lg font-semibold">Lesson Packs</h3>
+          <p class="font-inter text-text-secondary text-sm leading-relaxed">
+            Packs are good for 12 months from the day you buy them. Any lessons you haven't used
+            by then expire.
+          </p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -404,16 +431,11 @@ const otherServices = [
           Have a question before booking?
         </p>
         <p class="font-inter text-off-white/60 text-sm">
-          I'm happy to answer any questions you have about lessons, scheduling, or my coaching approach.
+          Book a free game diagnosis. Ask me anything, and I'll show you what I found in your games.
         </p>
       </div>
-      <a
-        href="https://daltonperrine.setmore.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn-gold flex-shrink-0"
-      >
-        Book Free Consultation
+      <a href="/diagnosis" class="btn-gold flex-shrink-0" data-cta="diagnosis" data-cta-location="pricing-closing">
+        Book a Free Game Diagnosis
       </a>
     </div>
   </section>

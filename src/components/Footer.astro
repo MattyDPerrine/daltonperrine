@@ -1,5 +1,6 @@
 ---
-const quickLinks = [
+const quickLinks: { href: string; label: string; external?: boolean }[] = [
+  { href: '/diagnosis',    label: 'Free Game Diagnosis' },
   { href: '/',             label: 'Home' },
   { href: '/about',        label: 'About' },
   { href: '/coaching',     label: 'Coaching' },
@@ -8,6 +9,8 @@ const quickLinks = [
   { href: '/blog',         label: 'Blog' },
   { href: '/content',      label: 'Content' },
   { href: '/contact',      label: 'Contact' },
+  { href: '/review',       label: 'Leak Review' },
+  { href: 'https://chessalyz.ai/', label: 'Chessalyz.ai', external: true },
 ];
 
 const socials = [
@@ -63,10 +66,12 @@ const currentYear = new Date().getFullYear();
         <h3 class="font-playfair text-gold text-lg font-semibold mb-4">Quick Links</h3>
         <nav aria-label="Footer navigation">
           <ul class="grid grid-cols-2 gap-x-4 gap-y-2">
-            {quickLinks.map(({ href, label }) => (
+            {quickLinks.map(({ href, label, external }) => (
               <li>
                 <a
                   href={href}
+                  target={external ? '_blank' : undefined}
+                  rel={external ? 'noopener noreferrer' : undefined}
                   class="font-inter text-sm text-off-white/70 hover:text-gold transition-colors duration-150"
                 >
                   {label}

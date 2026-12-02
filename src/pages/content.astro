@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CtaButtons from '../components/CtaButtons.astro';
 
 const videos = [
   {
@@ -227,6 +228,29 @@ const podcasts = [
         </a>
       </div>
 
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       LEAK REVIEW
+  ════════════════════════════════════════════════════════════════════════ -->
+  <section class="bg-navy relative overflow-hidden">
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 opacity-[0.035] pointer-events-none"
+      style="background-image: repeating-conic-gradient(#fff 0% 25%, transparent 0% 50%); background-size: 72px 72px;"
+    ></div>
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col md:flex-row md:items-center gap-6 text-center md:text-left">
+      <div class="flex-grow">
+        <h2 class="font-playfair text-gold text-3xl font-bold mb-2">Leak Review</h2>
+        <p class="font-inter text-off-white/75 text-base leading-relaxed">
+          Every week I pick one viewer's game and break down the leak that cost them, on YouTube.
+        </p>
+      </div>
+      <a href="/review" class="btn-gold flex-shrink-0 text-center">
+        Submit Your Game
+      </a>
     </div>
   </section>
 
@@ -514,9 +538,9 @@ const podcasts = [
         <p class="font-inter text-off-white/70 text-lg leading-relaxed">
           Free content can only take you so far. If you're ready<br />for a customized improvement plan built around your game,<br />let's work together.
         </p>
-        <a href="/pricing" class="btn-gold text-base px-10 py-4 mt-2">
-          Book a Lesson
-        </a>
+        <div class="w-full mt-2">
+          <CtaButtons dark location="content-closing" note="Free 20-minute call. I look at your games before we talk." />
+        </div>
       </div>
     </div>
   </section>

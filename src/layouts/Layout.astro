@@ -23,7 +23,7 @@ interface Props {
 
 const {
   title         = 'FM Dalton Perrine | Online Chess Coach — Personalized Lessons for All Levels',
-  description   = 'FIDE Master Dalton Perrine offers personalized online chess coaching for players of all levels. 12+ years of experience, 2300+ peak rating, Chessable author. Book your first lesson today.',
+  description   = 'FIDE Master Dalton Perrine offers personalized online chess coaching for players of all levels. 12+ years of experience, 2300+ peak rating, Chessable author. Book a free game diagnosis.',
   ogImage,
   ogType,
   noindex,
@@ -61,6 +61,31 @@ const {
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-34GE3EG48R');
+    </script>
+
+    <!-- Click tracking: diagnosis buttons, package buttons, Setmore and PayPal -->
+    <script is:inline>
+      document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.anywhere-book-now-button') : null;
+        if (b && typeof gtag === 'function') {
+          gtag('event', 'diagnosis_booking_click', { cta_location: 'setmore-widget', page_path: location.pathname });
+          return;
+        }
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || typeof gtag !== 'function') return;
+        var href = a.getAttribute('href') || '';
+        var where = a.getAttribute('data-cta-location') || location.pathname;
+        var text = (a.textContent || '').trim().slice(0, 80);
+        if (href.indexOf('/diagnosis') === 0) {
+          gtag('event', 'diagnosis_cta_click', { cta_location: where, link_text: text, page_path: location.pathname });
+        } else if (href.indexOf('/pricing') === 0 && a.getAttribute('data-cta') === 'packages') {
+          gtag('event', 'packages_cta_click', { cta_location: where, page_path: location.pathname });
+        } else if (href.indexOf('setmore.com') !== -1) {
+          gtag('event', 'diagnosis_booking_click', { cta_location: where, page_path: location.pathname });
+        } else if (href.indexOf('paypal.com') !== -1) {
+          gtag('event', 'package_checkout_click', { link_text: text, page_path: location.pathname });
+        }
+      });
     </script>
 
     <!-- Page-specific head content (JSON-LD structured data, etc.) -->

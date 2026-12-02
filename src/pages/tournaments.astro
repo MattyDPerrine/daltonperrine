@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import CtaButtons from '../components/CtaButtons.astro';
 
 const photos = [
   {
@@ -136,9 +137,9 @@ const photos = [
       <p class="font-inter text-off-white/70 text-lg leading-relaxed">
         Chess is a lifelong pursuit. Let's work on your game together.
       </p>
-      <a href="/pricing" class="btn-gold text-base px-10 py-4">
-        Book a Lesson
-      </a>
+      <div class="w-full mt-2">
+        <CtaButtons dark location="tournaments-closing" />
+      </div>
     </div>
   </section>
 
