@@ -17,20 +17,20 @@ const currentPath = Astro.url.pathname;
   id="navbar"
   class="fixed top-0 left-0 right-0 z-50 bg-navy transition-shadow duration-300"
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16 lg:h-18">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 xl:px-8">
+    <div class="flex items-center justify-between gap-2 sm:gap-3 h-16 xl:h-18">
 
       <!-- Wordmark -->
       <a
         href="/"
-        class="font-playfair text-gold text-xl lg:text-2xl font-semibold tracking-wide hover:opacity-90 transition-opacity flex-shrink-0"
+        class="font-playfair text-gold text-base min-[400px]:text-lg sm:text-xl xl:text-2xl font-semibold sm:tracking-wide whitespace-nowrap hover:opacity-90 transition-opacity flex-shrink-0"
         aria-label="FM Dalton Perrine – Home"
       >
         FM Dalton Perrine
       </a>
 
       <!-- Desktop nav links -->
-      <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+      <nav class="hidden xl:flex items-center gap-1" aria-label="Main navigation">
         {navLinks.map(({ href, label, external }) => (
           <a
             href={href}
@@ -50,32 +50,46 @@ const currentPath = Astro.url.pathname;
       </nav>
 
       <!-- Desktop CTA -->
-      <div class="hidden lg:block flex-shrink-0">
+      <div class="hidden xl:block flex-shrink-0">
         <a href="/diagnosis" class="btn-gold text-sm py-2 px-5" data-cta="diagnosis" data-cta-location="header-desktop">
           Free Game Diagnosis
         </a>
       </div>
 
-      <!-- Mobile hamburger button -->
-      <button
-        id="menu-btn"
-        class="lg:hidden flex flex-col justify-center items-center w-10 h-10 rounded-md text-off-white hover:text-gold focus:outline-none focus:ring-2 focus:ring-gold transition-colors"
-        aria-label="Toggle mobile menu"
-        aria-expanded="false"
-        aria-controls="mobile-menu"
-      >
-        <!-- Hamburger icon (3 bars) -->
-        <span id="bar1" class="block w-5 h-0.5 bg-current transition-all duration-300 mb-1.5"></span>
-        <span id="bar2" class="block w-5 h-0.5 bg-current transition-all duration-300 mb-1.5"></span>
-        <span id="bar3" class="block w-5 h-0.5 bg-current transition-all duration-300"></span>
-      </button>
+      <!-- Mobile: compact diagnosis button + hamburger -->
+      <div class="flex items-center gap-1.5 sm:gap-2 xl:hidden">
+        <a
+          href="/diagnosis"
+          class="inline-block bg-gold text-white font-inter font-semibold text-xs sm:text-sm leading-none whitespace-nowrap
+                 px-2.5 py-2.5 sm:px-4 rounded-md transition-colors duration-150 hover:bg-gold-hover
+                 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-navy"
+          data-cta="diagnosis"
+          data-cta-location="header-mobile-bar"
+        >
+          Free Diagnosis
+        </a>
+
+        <!-- Mobile hamburger button -->
+        <button
+          id="menu-btn"
+          class="flex flex-col justify-center items-center w-10 h-10 -mr-2 rounded-md text-off-white hover:text-gold focus:outline-none focus:ring-2 focus:ring-gold transition-colors"
+          aria-label="Toggle mobile menu"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+        >
+          <!-- Hamburger icon (3 bars) -->
+          <span id="bar1" class="block w-5 h-0.5 bg-current transition-all duration-300 mb-1.5"></span>
+          <span id="bar2" class="block w-5 h-0.5 bg-current transition-all duration-300 mb-1.5"></span>
+          <span id="bar3" class="block w-5 h-0.5 bg-current transition-all duration-300"></span>
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- Mobile menu drawer -->
   <div
     id="mobile-menu"
-    class="hidden lg:hidden bg-navy border-t border-white/10"
+    class="hidden xl:hidden bg-navy border-t border-white/10"
     aria-label="Mobile navigation"
   >
     <nav class="flex flex-col px-4 py-4 gap-1">
@@ -105,7 +119,7 @@ const currentPath = Astro.url.pathname;
 </header>
 
 <!-- Spacer so content isn't hidden behind the fixed navbar -->
-<div class="h-16 lg:h-18"></div>
+<div class="h-16 xl:h-18"></div>
 
 <script>
   // ── Navbar scroll shadow ──────────────────────────────────────────────────
