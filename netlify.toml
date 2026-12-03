@@ -117,6 +117,17 @@
   to     = "https://docs.google.com/forms/d/e/1FAIpQLSeoyAUlpY50tIMEDZW2fjRMuzJ9XLzGRgAQodaWZLAuV9sxXg/viewform"
   status = 302
 
+# /questionnaire → New Student Questionnaire (emailed to students after they sign up)
+[[redirects]]
+  from   = "/questionnaire"
+  to     = "https://docs.google.com/forms/d/e/1FAIpQLSceZEGlweAT9Qr-EM8MlAT-D2g8YTLGQl2YHEMpYMuQLmpmBQ/viewform"
+  status = 302
+
+[[redirects]]
+  from   = "/questionnaire/"
+  to     = "https://docs.google.com/forms/d/e/1FAIpQLSceZEGlweAT9Qr-EM8MlAT-D2g8YTLGQl2YHEMpYMuQLmpmBQ/viewform"
+  status = 302
+
 # Tracking links: show where diagnosis bookings come from in Google Analytics
 [[redirects]]
   from   = "/yt"
