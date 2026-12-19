@@ -48,6 +48,7 @@ export async function getStudentByToken(token: string) {
     .single();
 
   if (error || !data) return null;
+  if (data.is_lead === true) return null; // diagnosis leads have no portal access
   return data;
 }
 
@@ -75,7 +76,7 @@ export async function getStudentAssignments(studentId: string) {
 }
 
 /**
- * Get all active students, ordered by name.
+ * Get all students (not diagnosis leads), ordered by name.
  */
 export async function getAllStudents() {
   const { data, error } = await supabaseAdmin
@@ -84,7 +85,26 @@ export async function getAllStudents() {
     .order('name');
 
   if (error) return [];
-  return data ?? [];
+  return (data ?? []).filter((s: any) => s.is_lead !== true);
+}
+
+export const LEAD_STATUSES = [
+  { value: 'booked',         label: 'Booked',          badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+  { value: 'diagnosed',      label: 'Diagnosed',       badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  { value: 'followed_up',    label: 'Followed up',     badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { value: 'became_student', label: 'Became student',  badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'passed',         label: 'Passed',          badge: 'bg-gray-100 text-gray-500 border-gray-200' },
+] as const;
+
+/**
+ * Diagnosis note counts grouped by student_id. Returns {} if the table is missing.
+ */
+export async function getDiagnosisNoteCountByStudent(): Promise<Record<string, number>> {
+  const { data, error } = await supabaseAdmin.from('diagnosis_notes').select('student_id');
+  if (error || !data) return {};
+  const counts: Record<string, number> = {};
+  for (const row of data) counts[row.student_id] = (counts[row.student_id] ?? 0) + 1;
+  return counts;
 }
 
 /**

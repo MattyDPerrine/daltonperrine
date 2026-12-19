@@ -1,0 +1,500 @@
+---
+/**
+ * src/pages/admin/diagnoses.astro  —  Free Game Diagnosis leads
+ *
+ * Leads are rows in `students` with is_lead = true and is_active = false,
+ * so their portal link does not work until they are converted.
+ * Diagnosis notes live in `diagnosis_notes` and are never shown in any portal.
+ *
+ *   /admin/diagnoses               list of leads + stats
+ *   /admin/diagnoses?status=X      filter by status
+ *   /admin/diagnoses?lead=ID       one lead: details + diagnosis notes
+ */
+export const prerender = false;
+
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabaseAdmin, generateAccessToken, LEAD_STATUSES } from '../../lib/supabase-admin';
+
+const statusValues = LEAD_STATUSES.map((s) => s.value) as string[];
+const statusMeta = (v: string | null) => LEAD_STATUSES.find((s) => s.value === v);
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+function shortDate(iso: string) {
+  const [y, m, d] = iso.split('-');
+  return `${Number(m)}/${Number(d)}/${y.slice(2)}`;
+}
+function longDate(iso: string | null) {
+  if (!iso) return '';
+  return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+let flashSuccess = Astro.url.searchParams.get('success') ?? '';
+let flashError = '';
+const leadParam = Astro.url.searchParams.get('lead') ?? '';
+const back = (msg: string, leadId?: string) =>
+  Astro.redirect(`/admin/diagnoses?${leadId ? `lead=${leadId}&` : ''}success=${encodeURIComponent(msg)}`);
+
+// ── Handle form submissions ─────────────────────────────────────────────────
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action')?.toString() ?? '';
+  const id = form.get('id')?.toString() ?? '';
+
+  // Convert a lead into a real student (portal link starts working)
+  const convert = async (leadId: string) => {
+    const { error } = await supabaseAdmin
+      .from('students')
+      .update({ is_lead: false, is_active: true, lead_status: 'became_student' })
+      .eq('id', leadId);
+    return error;
+  };
+
+  if (action === 'create') {
+    const name = form.get('name')?.toString().trim() ?? '';
+    const email = form.get('email')?.toString().trim() ?? '';
+    const notes = form.get('notes')?.toString().trim() ?? '';
+    const status = form.get('lead_status')?.toString() ?? 'booked';
+    if (!name) flashError = 'Name is required.';
+    else {
+      const { data, error } = await supabaseAdmin
+        .from('students')
+        .insert({
+          name,
+          email: email || null,
+          notes: notes || null,
+          access_token: generateAccessToken(),
+          is_active: false,
+          is_lead: true,
+          lead_status: statusValues.includes(status) && status !== 'became_student' ? status : 'booked',
+        })
+        .select('id')
+        .single();
+      if (error) flashError = error.message;
+      else return back(`Lead "${name}" added`, data.id);
+    }
+  }
+
+  if (action === 'status') {
+    const status = form.get('lead_status')?.toString() ?? '';
+    if (!statusValues.includes(status)) flashError = 'Unknown status.';
+    else if (status === 'became_student') {
+      const error = await convert(id);
+      if (error) flashError = error.message;
+      else return Astro.redirect(`/admin/students?edit=${id}&success=${encodeURIComponent('Converted to student. Set their pricing page and lessons, then send their portal link.')}`);
+    } else {
+      const { error } = await supabaseAdmin.from('students').update({ lead_status: status }).eq('id', id);
+      if (error) flashError = error.message;
+      else return back('Status updated', form.get('stay')?.toString() === '1' ? id : undefined);
+    }
+  }
+
+  if (action === 'edit') {
+    const name = form.get('name')?.toString().trim() ?? '';
+    const email = form.get('email')?.toString().trim() ?? '';
+    const notes = form.get('notes')?.toString().trim() ?? '';
+    if (!name) flashError = 'Name is required.';
+    else {
+      const { error } = await supabaseAdmin
+        .from('students')
+        .update({ name, email: email || null, notes: notes || null })
+        .eq('id', id);
+      if (error) flashError = error.message;
+      else return back('Lead updated', id);
+    }
+  }
+
+  if (action === 'convert') {
+    const error = await convert(id);
+    if (error) flashError = error.message;
+    else return Astro.redirect(`/admin/students?edit=${id}&success=${encodeURIComponent('Converted to student. Set their pricing page and lessons, then send their portal link.')}`);
+  }
+
+  if (action === 'delete-lead') {
+    const { error } = await supabaseAdmin.from('students').delete().eq('id', id).eq('is_lead', true);
+    if (error) flashError = error.message;
+    else return back('Lead deleted');
+  }
+
+  if (action === 'add-note') {
+    const callDate = form.get('call_date')?.toString() || todayISO();
+    const title = form.get('title')?.toString().trim() || `Diagnosis - ${shortDate(callDate)}`;
+    const content = form.get('content')?.toString().trim() ?? '';
+    const markDiagnosed = form.get('mark_diagnosed') === 'on';
+    if (!content) flashError = 'Paste the diagnosis notes first.';
+    else {
+      const { error } = await supabaseAdmin
+        .from('diagnosis_notes')
+        .insert({ student_id: id, title, call_date: callDate, content });
+      if (error) flashError = error.message;
+      else {
+        if (markDiagnosed) {
+          await supabaseAdmin.from('students').update({ lead_status: 'diagnosed' })
+            .eq('id', id).eq('lead_status', 'booked');
+        }
+        return back('Diagnosis notes saved', id);
+      }
+    }
+  }
+
+  if (action === 'delete-note') {
+    const noteId = form.get('note_id')?.toString() ?? '';
+    const { error } = await supabaseAdmin.from('diagnosis_notes').delete().eq('id', noteId);
+    if (error) flashError = error.message;
+    else return back('Note deleted', id);
+  }
+}
+
+// ── Load data ────────────────────────────────────────────────────────────────
+const [{ data: rows, error: rowsErr }, { data: noteRows, error: notesErr }] = await Promise.all([
+  supabaseAdmin.from('students').select('*').not('lead_status', 'is', null).order('created_at', { ascending: false }),
+  supabaseAdmin.from('diagnosis_notes').select('student_id, call_date'),
+]);
+
+const setupNeeded = Boolean(rowsErr || notesErr);
+const people: any[] = rows ?? [];
+
+const noteInfo: Record<string, { count: number; last: string | null }> = {};
+for (const n of noteRows ?? []) {
+  const cur = (noteInfo[n.student_id] ??= { count: 0, last: null });
+  cur.count++;
+  if (n.call_date && (!cur.last || n.call_date > cur.last)) cur.last = n.call_date;
+}
+
+// Stats: everyone who ever had a diagnosis status, including converted students
+const counts: Record<string, number> = Object.fromEntries(statusValues.map((v) => [v, 0]));
+for (const p of people) if (p.lead_status in counts) counts[p.lead_status]++;
+const hadCall = counts.diagnosed + counts.followed_up + counts.became_student + counts.passed;
+const conversion = hadCall ? Math.round((counts.became_student / hadCall) * 100) : null;
+
+const filter = Astro.url.searchParams.get('status') ?? '';
+const listed = people.filter((p) =>
+  filter ? p.lead_status === filter : p.is_lead === true && p.lead_status !== 'passed'
+);
+
+// Single lead view
+let lead: any = null;
+let leadNotes: any[] = [];
+if (leadParam && !setupNeeded) {
+  const [{ data: l }, { data: n }] = await Promise.all([
+    supabaseAdmin.from('students').select('*').eq('id', leadParam).single(),
+    supabaseAdmin.from('diagnosis_notes').select('*').eq('student_id', leadParam).order('call_date', { ascending: false }),
+  ]);
+  lead = l;
+  leadNotes = n ?? [];
+}
+---
+
+<AdminLayout title="Diagnoses | Admin">
+
+  <div class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-5 max-w-7xl mx-auto w-full flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-navy font-playfair">Free Game Diagnoses</h1>
+      <p class="text-gray-500 text-sm mt-0.5">Leads and private diagnosis notes. None of this shows in any student portal.</p>
+    </div>
+    {!lead && !setupNeeded && (
+      <button id="show-add-form" class="admin-btn-primary">+ Add Lead</button>
+    )}
+    {lead && (
+      <a href="/admin/diagnoses" class="admin-btn-secondary">← All leads</a>
+    )}
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    {flashSuccess && (
+      <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-4 py-3 text-sm">✅ {flashSuccess}</div>
+    )}
+    {flashError && (
+      <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">⚠️ {flashError}</div>
+    )}
+
+    {setupNeeded && (
+      <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-5 py-4 text-sm">
+        <p class="font-semibold mb-1">One-time setup needed</p>
+        <p>Run the SQL in <code class="font-mono">supabase/diagnosis-leads.sql</code> in the Supabase SQL Editor, then reload this page.</p>
+      </div>
+    )}
+
+    {!setupNeeded && !lead && (
+      <>
+        <!-- ── Stats ──────────────────────────────────────────────────── -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {LEAD_STATUSES.map((s) => (
+            <a href={`/admin/diagnoses?status=${s.value}`}
+               class:list={['admin-card px-4 py-3 hover:shadow-md transition-shadow', filter === s.value && 'ring-2 ring-gold']}>
+              <p class="text-2xl font-bold text-navy">{counts[s.value]}</p>
+              <p class="text-xs text-gray-500 mt-0.5">{s.label}</p>
+            </a>
+          ))}
+          <div class="admin-card px-4 py-3 bg-navy">
+            <p class="text-2xl font-bold text-gold">{conversion === null ? '—' : `${conversion}%`}</p>
+            <p class="text-xs text-white/70 mt-0.5">Call → student</p>
+          </div>
+        </div>
+        <p class="text-xs text-gray-400 -mt-3">
+          Call → student counts everyone past "Booked". Showing:
+          {filter ? <> {statusMeta(filter)?.label} · <a href="/admin/diagnoses" class="underline">open leads</a></> : ' open leads (not passed or converted)'}
+        </p>
+
+        <!-- ── Add lead ───────────────────────────────────────────────── -->
+        <div id="add-form-wrap" class="hidden admin-card p-6">
+          <h2 class="font-semibold text-navy mb-4 text-lg">Add Lead</h2>
+          <form method="POST" class="space-y-4">
+            <input type="hidden" name="action" value="create" />
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label class="admin-label">Name <span class="text-red-500">*</span></label>
+                <input type="text" name="name" required class="admin-input" placeholder="Their name" />
+              </div>
+              <div>
+                <label class="admin-label">Email</label>
+                <input type="email" name="email" class="admin-input" placeholder="optional" />
+              </div>
+              <div>
+                <label class="admin-label">Status</label>
+                <select name="lead_status" class="admin-input">
+                  {LEAD_STATUSES.filter((s) => s.value !== 'became_student').map((s) => (
+                    <option value={s.value}>{s.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="admin-label">Quick notes <span class="text-gray-400">(username, rating, goal)</span></label>
+              <textarea name="notes" rows="2" class="admin-input resize-y" placeholder="e.g. noah17brown · ~800 rapid · wants 1500 in a few months"></textarea>
+            </div>
+            <div class="flex gap-3">
+              <button type="submit" class="admin-btn-primary">Add Lead</button>
+              <button type="button" id="hide-add-form" class="admin-btn-secondary">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ── Lead list ──────────────────────────────────────────────── -->
+        <div class="admin-card overflow-hidden">
+          {listed.length === 0 ? (
+            <div class="px-6 py-14 text-center text-gray-400 italic text-sm">
+              No leads here yet. Click "Add Lead" after someone books a diagnosis.
+            </div>
+          ) : (
+            <table class="w-full admin-table">
+              <thead class="bg-navy">
+                <tr>
+                  <th>Name</th>
+                  <th class="hidden md:table-cell">Quick notes</th>
+                  <th>Status</th>
+                  <th class="hidden sm:table-cell">Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listed.map((p) => {
+                  const info = noteInfo[p.id];
+                  return (
+                    <tr class="border-t border-gray-100 hover:bg-gray-50">
+                      <td>
+                        <a href={`/admin/diagnoses?lead=${p.id}`} class="font-medium text-navy hover:text-gold">{p.name}</a>
+                        {p.email && <p class="text-gray-400 text-xs">{p.email}</p>}
+                      </td>
+                      <td class="hidden md:table-cell text-gray-500 text-xs max-w-xs truncate" title={p.notes ?? ''}>{p.notes ?? '—'}</td>
+                      <td>
+                        {p.is_lead ? (
+                          <form method="POST">
+                            <input type="hidden" name="action" value="status" />
+                            <input type="hidden" name="id" value={p.id} />
+                            <select name="lead_status" class="status-select border border-gray-300 rounded-md px-2 py-1 text-xs bg-white">
+                              {LEAD_STATUSES.map((s) => (
+                                <option value={s.value} selected={p.lead_status === s.value}>{s.label}</option>
+                              ))}
+                            </select>
+                          </form>
+                        ) : (
+                          <span class={`inline-flex px-2 py-0.5 rounded-full border text-xs font-medium ${statusMeta(p.lead_status)?.badge}`}>
+                            {statusMeta(p.lead_status)?.label}
+                          </span>
+                        )}
+                      </td>
+                      <td class="hidden sm:table-cell text-xs text-gray-500">
+                        {info ? `${info.count} · last ${info.last ? shortDate(info.last) : '—'}` : 'None yet'}
+                      </td>
+                      <td>
+                        <div class="flex items-center gap-3 flex-wrap text-xs font-medium">
+                          <a href={`/admin/diagnoses?lead=${p.id}`} class="text-navy underline underline-offset-2 hover:text-gold">Open</a>
+                          {p.is_lead && (
+                            <form method="POST" class="inline" onsubmit="return confirm('Convert to a student? Their portal link will start working.')">
+                              <input type="hidden" name="action" value="convert" />
+                              <input type="hidden" name="id" value={p.id} />
+                              <button type="submit" class="text-emerald-600 underline underline-offset-2 hover:text-emerald-800">Convert to student</button>
+                            </form>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </>
+    )}
+
+    <!-- ── Single lead view ─────────────────────────────────────────────── -->
+    {!setupNeeded && leadParam && !lead && (
+      <div class="admin-card px-6 py-10 text-center text-gray-500 text-sm">That lead wasn't found. <a href="/admin/diagnoses" class="underline">Back to leads</a></div>
+    )}
+
+    {lead && (
+      <div class="grid lg:grid-cols-3 gap-6 items-start">
+
+        <!-- Left: lead details -->
+        <div class="space-y-4">
+          <div class="admin-card p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h2 class="font-playfair text-xl font-bold text-navy">{lead.name}</h2>
+              <span class={`inline-flex px-2 py-0.5 rounded-full border text-xs font-medium ${statusMeta(lead.lead_status)?.badge ?? ''}`}>
+                {statusMeta(lead.lead_status)?.label ?? 'Student'}
+              </span>
+            </div>
+
+            {lead.is_lead ? (
+              <>
+                <form method="POST" class="space-y-3">
+                  <input type="hidden" name="action" value="edit" />
+                  <input type="hidden" name="id" value={lead.id} />
+                  <div>
+                    <label class="admin-label">Name</label>
+                    <input type="text" name="name" required value={lead.name} class="admin-input" />
+                  </div>
+                  <div>
+                    <label class="admin-label">Email</label>
+                    <input type="email" name="email" value={lead.email ?? ''} class="admin-input" />
+                  </div>
+                  <div>
+                    <label class="admin-label">Quick notes</label>
+                    <textarea name="notes" rows="3" class="admin-input resize-y">{lead.notes ?? ''}</textarea>
+                  </div>
+                  <button type="submit" class="admin-btn-secondary w-full justify-center">Save details</button>
+                </form>
+
+                <form method="POST" class="mt-4">
+                  <input type="hidden" name="action" value="status" />
+                  <input type="hidden" name="id" value={lead.id} />
+                  <input type="hidden" name="stay" value="1" />
+                  <label class="admin-label">Status</label>
+                  <select name="lead_status" class="status-select admin-input">
+                    {LEAD_STATUSES.map((s) => (
+                      <option value={s.value} selected={lead.lead_status === s.value}>{s.label}</option>
+                    ))}
+                  </select>
+                </form>
+              </>
+            ) : (
+              <p class="text-sm text-gray-600">
+                Converted to a student.
+                <a href={`/admin/students?edit=${lead.id}`} class="text-gold underline underline-offset-2">Edit student →</a>
+              </p>
+            )}
+          </div>
+
+          {lead.is_lead && (
+            <div class="admin-card p-5 space-y-3">
+              <form method="POST" onsubmit="return confirm('Convert to a student? Their portal link will start working.')">
+                <input type="hidden" name="action" value="convert" />
+                <input type="hidden" name="id" value={lead.id} />
+                <button type="submit" class="w-full inline-flex justify-center items-center gap-2 bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg text-sm hover:bg-emerald-700">
+                  ✓ Convert to student
+                </button>
+              </form>
+              <p class="text-xs text-gray-500">Turns on their portal link and moves them to Students. Diagnosis notes stay attached and private.</p>
+              <form method="POST" onsubmit="return confirm('Delete this lead and all their diagnosis notes? This cannot be undone.')">
+                <input type="hidden" name="action" value="delete-lead" />
+                <input type="hidden" name="id" value={lead.id} />
+                <button type="submit" class="text-red-500 hover:text-red-700 text-xs underline underline-offset-2">Delete lead</button>
+              </form>
+            </div>
+          )}
+        </div>
+
+        <!-- Right: diagnosis notes -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="admin-card p-5">
+            <h3 class="font-semibold text-navy mb-3">Add diagnosis notes</h3>
+            <form method="POST" class="space-y-3">
+              <input type="hidden" name="action" value="add-note" />
+              <input type="hidden" name="id" value={lead.id} />
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="admin-label">Call date</label>
+                  <input type="date" name="call_date" value={todayISO()} class="admin-input" />
+                </div>
+                <div>
+                  <label class="admin-label">Title <span class="text-gray-400">(optional)</span></label>
+                  <input type="text" name="title" class="admin-input" placeholder="Diagnosis - m/d/yy" />
+                </div>
+              </div>
+              <div>
+                <label class="admin-label">Zoom AI notes</label>
+                <textarea name="content" rows="10" required class="admin-input resize-y font-mono text-xs" placeholder="Paste the Zoom AI summary here"></textarea>
+              </div>
+              <div class="flex items-center justify-between gap-3 flex-wrap">
+                {lead.lead_status === 'booked' ? (
+                  <label class="flex items-center gap-2 text-sm text-gray-600">
+                    <input type="checkbox" name="mark_diagnosed" checked class="accent-gold" />
+                    Also set status to Diagnosed
+                  </label>
+                ) : <span />}
+                <button type="submit" class="admin-btn-primary">Save notes</button>
+              </div>
+            </form>
+          </div>
+
+          {leadNotes.length === 0 ? (
+            <div class="admin-card px-6 py-10 text-center text-gray-400 italic text-sm">No diagnosis notes yet.</div>
+          ) : leadNotes.map((n) => (
+            <article class="admin-card p-5">
+              <div class="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-gray-100">
+                <div>
+                  <h4 class="font-playfair font-bold text-navy text-lg">{n.title}</h4>
+                  {n.call_date && <p class="text-xs text-gray-500">{longDate(n.call_date)}</p>}
+                </div>
+                <form method="POST" onsubmit="return confirm('Delete this note?')">
+                  <input type="hidden" name="action" value="delete-note" />
+                  <input type="hidden" name="id" value={lead.id} />
+                  <input type="hidden" name="note_id" value={n.id} />
+                  <button type="submit" class="text-red-500 hover:text-red-700 text-xs underline underline-offset-2">Delete</button>
+                </form>
+              </div>
+              <div class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{n.content}</div>
+            </article>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</AdminLayout>
+
+<script is:inline>
+  document.getElementById('show-add-form')?.addEventListener('click', () => {
+    document.getElementById('add-form-wrap')?.classList.remove('hidden');
+    document.getElementById('show-add-form')?.classList.add('hidden');
+  });
+  document.getElementById('hide-add-form')?.addEventListener('click', () => {
+    document.getElementById('add-form-wrap')?.classList.add('hidden');
+    document.getElementById('show-add-form')?.classList.remove('hidden');
+  });
+  // Status dropdowns save on change. Choosing "Became student" converts after a confirm.
+  document.querySelectorAll('.status-select').forEach((sel) => {
+    const original = sel.value;
+    sel.addEventListener('change', () => {
+      if (sel.value === 'became_student' &&
+          !confirm('Convert to a student? Their portal link will start working.')) {
+        sel.value = original;
+        return;
+      }
+      sel.form.submit();
+    });
+  });
+</script>

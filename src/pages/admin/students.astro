@@ -6,7 +6,7 @@
 export const prerender = false;
 
 import AdminLayout               from '../../layouts/AdminLayout.astro';
-import { supabaseAdmin, generateAccessToken, getRecordingCountByStudent } from '../../lib/supabase-admin';
+import { supabaseAdmin, generateAccessToken, getRecordingCountByStudent, getDiagnosisNoteCountByStudent } from '../../lib/supabase-admin';
 
 // ── Handle form submissions ───────────────────────────────────────────────────
 let flashSuccess = Astro.url.searchParams.get('success') ?? '';
@@ -104,10 +104,13 @@ if (Astro.request.method === 'POST') {
 }
 
 // ── Fetch all students + recording counts ─────────────────────────────────────
-const [{ data: students = [] }, recordingCounts] = await Promise.all([
+const [{ data: allRows }, recordingCounts, diagnosisCounts] = await Promise.all([
   supabaseAdmin.from('students').select('*').order('name'),
   getRecordingCountByStudent(),
+  getDiagnosisNoteCountByStudent(),
 ]);
+// Diagnosis leads are managed on /admin/diagnoses, not here.
+const students = (allRows ?? []).filter((s: any) => s.is_lead !== true);
 
 const BASE_URL = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://daltonperrine.com';
 
@@ -335,7 +338,15 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               {editId === s.id && (
                 <tr class="bg-gold/5 border-t border-gold/30">
                   <td colspan="5" class="px-4 py-5">
-                    <h3 class="font-semibold text-navy mb-3 text-sm">Editing: {s.name}</h3>
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                      <h3 class="font-semibold text-navy text-sm">Editing: {s.name}</h3>
+                      {(diagnosisCounts as any)[s.id] && (
+                        <a href={`/admin/diagnoses?lead=${s.id}`}
+                           class="text-xs text-gold underline underline-offset-2 font-medium">
+                          📋 Diagnosis notes ({(diagnosisCounts as any)[s.id]})
+                        </a>
+                      )}
+                    </div>
                     <form method="POST">
                       <input type="hidden" name="action" value="edit" />
                       <input type="hidden" name="id"     value={s.id} />
