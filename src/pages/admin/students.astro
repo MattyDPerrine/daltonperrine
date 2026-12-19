@@ -268,7 +268,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
             <tr>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Name</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden md:table-cell">Email</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden lg:table-cell">Homework Link</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden xl:table-cell">Homework Link</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden sm:table-cell">Recordings</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Status</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Actions</th>
@@ -292,11 +292,14 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
                     <p class="text-gray-400 text-xs mt-0.5 truncate max-w-48" title={s.notes}>📝 {s.notes}</p>
                   )}
                 </td>
-                <td class="px-4 py-3 text-gray-500 text-sm hidden md:table-cell">{s.email ?? '—'}</td>
-                <td class="px-4 py-3 hidden lg:table-cell">
-                  <div class="flex items-center gap-2">
-                    <code class="text-xs font-mono text-navy/70 truncate max-w-xs">
-                      daltonperrine.com/homework/{s.access_token}
+                <td class="px-4 py-3 text-gray-500 text-sm hidden md:table-cell">
+                  <span class="block truncate max-w-[13rem]" title={s.email ?? ''}>{s.email ?? '—'}</span>
+                </td>
+                <td class="px-4 py-3 hidden xl:table-cell">
+                  <div class="flex items-center gap-2 whitespace-nowrap">
+                    <code class="text-xs font-mono text-navy/70 block truncate max-w-[8.5rem]"
+                          title={`${BASE_URL}/homework/${s.access_token}`}>
+                      /homework/{s.access_token}
                     </code>
                     <button
                       class="text-gray-400 hover:text-gold transition-colors text-xs"
