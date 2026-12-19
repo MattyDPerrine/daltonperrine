@@ -238,7 +238,7 @@ const addDays = (iso: string, n: number) => {
  *  - Missing homework: a lesson (from lesson notes or recordings, last 30 days)
  *    with no homework for that student dated from 1 day before to 6 days after it.
  *  - Lessons remaining: active students at 0 (urgent) or 1 (heads-up).
- * Only active students who aren't diagnosis leads are included.
+ * Only active students who aren't diagnosis leads or paused are included.
  */
 export async function getTodoItems(): Promise<{
   missingHomework: MissingHomeworkItem[];
@@ -256,7 +256,8 @@ export async function getTodoItems(): Promise<{
     supabaseAdmin.from('todo_dismissals').select('student_id, kind, ref_date').eq('kind', 'homework'),
   ]);
 
-  const students = (studentsRes.data ?? []).filter((s: any) => s.is_lead !== true);
+  // Leave out diagnosis leads and paused students
+  const students = (studentsRes.data ?? []).filter((s: any) => s.is_lead !== true && s.is_paused !== true);
   const byId = new Map(students.map((s: any) => [s.id, s]));
 
   // Lessons per student: date -> sources
