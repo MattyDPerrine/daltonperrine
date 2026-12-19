@@ -31,6 +31,21 @@ const [studentAssignments, recordings, lessonNotes] = await Promise.all([
   getLessonNotesForStudent(student.id),
 ]);
 
+// ── Lesson prices link ────────────────────────────────────────────────────────
+// Grandfathered prices only apply to students who've had a lesson in the last
+// 6 months. After that, the portal sends them to current pricing, whatever their
+// record says. Students with no lessons on record yet keep their record's page.
+const lessonDates: string[] = [
+  ...lessonNotes.map((n: any) => n.lesson_date),
+  ...recordings.map((r: any) => r.lesson_date),
+  ...studentAssignments.map((sa: any) => sa.assignment?.lesson_date),
+].filter(Boolean).map((d: string) => String(d).slice(0, 10));
+const lastLessonDate = lessonDates.sort().at(-1) ?? null;
+const sixMonthsAgo = new Date();
+sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+const lapsed = lastLessonDate !== null && lastLessonDate < sixMonthsAgo.toISOString().slice(0, 10);
+const pricingUrl = lapsed ? '/pricing' : student.pricing_url;
+
 // Stats
 const pendingCount    = studentAssignments.filter((sa) => sa.status === 'pending').length;
 const inProgressCount = studentAssignments.filter((sa) => sa.status === 'in_progress').length;
@@ -90,9 +105,9 @@ const statusClass: Record<string, string> = {
 
       <!-- ── Quick-access pills ───────────────────────────────────────────── -->
       <div class="flex flex-wrap gap-3 pb-4">
-        {student.pricing_url && (
+        {pricingUrl && (
           <a
-            href={student.pricing_url}
+            href={pricingUrl}
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-2 border border-gold/50 text-gold hover:bg-gold/10
