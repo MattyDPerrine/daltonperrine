@@ -88,6 +88,18 @@ if (Astro.request.method === 'POST') {
     }
   }
 
+  // ── PAUSE / UNPAUSE (admin list grouping only; portal unaffected) ─────
+  if (action === 'pause') {
+    const id       = form.get('id')?.toString() ?? '';
+    const isPaused = form.get('is_paused') === 'true';
+    const { error } = await supabaseAdmin.from('students')
+      .update({ is_paused: !isPaused }).eq('id', id);
+    if (error) flashError = error.message.includes('is_paused')
+      ? 'Run supabase/paused-students.sql in the Supabase SQL Editor first.'
+      : error.message;
+    else return Astro.redirect(`/admin/students?success=Student+${isPaused ? 'moved+to+current' : 'paused'}`);
+  }
+
   // ── TOGGLE ACTIVE ──────────────────────────────────────────────────────
   if (action === 'toggle') {
     const id        = form.get('id')?.toString() ?? '';
@@ -115,6 +127,10 @@ const [{ data: allRows }, recordingCounts, diagnosisCounts] = await Promise.all(
 ]);
 // Diagnosis leads are managed on /admin/diagnoses, not here.
 const students = (allRows ?? []).filter((s: any) => s.is_lead !== true);
+const groups = [
+  { key: 'current', title: 'Current Students', empty: 'No current students.', list: students.filter((s: any) => s.is_paused !== true) },
+  { key: 'paused',  title: 'Paused Students',  empty: 'No paused students. Click "Pause" on a student to move them here.', list: students.filter((s: any) => s.is_paused === true) },
+];
 
 const BASE_URL = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://daltonperrine.com';
 
@@ -128,7 +144,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               flex items-center justify-between">
     <div>
       <h1 class="text-2xl font-bold text-navy font-playfair">Manage Students</h1>
-      <p class="text-gray-500 text-sm mt-0.5">{students?.length ?? 0} students total</p>
+      <p class="text-gray-500 text-sm mt-0.5">{groups[0].list.length} current · {groups[1].list.length} paused</p>
     </div>
     <button id="show-add-form"
             class="inline-flex items-center gap-2 bg-gold text-navy font-semibold px-4 py-2 rounded-lg
@@ -257,14 +273,19 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
     </div>
 
     <!-- ── Students table ─────────────────────────────────────────────── -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-      {!students || students.length === 0 ? (
-        <div class="px-6 py-16 text-center text-gray-400 italic text-sm">
-          No students yet. Click "Add New Student" to get started.
+    {groups.map((g) => (
+    <section class="space-y-3">
+      <h2 class:list={['font-playfair font-bold text-xl', g.key === 'paused' ? 'text-gray-500' : 'text-navy']}>
+        {g.title} <span class="font-inter font-normal text-sm text-gray-400">({g.list.length})</span>
+      </h2>
+    <div class:list={['bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto', g.key === 'paused' && 'opacity-90']}>
+      {g.list.length === 0 ? (
+        <div class="px-6 py-10 text-center text-gray-400 italic text-sm">
+          {g.empty}
         </div>
       ) : (
         <table class="w-full">
-          <thead class="bg-navy">
+          <thead class:list={[g.key === 'paused' ? 'bg-gray-500' : 'bg-navy']}>
             <tr>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Name</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden md:table-cell">Email</th>
@@ -275,7 +296,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
             </tr>
           </thead>
           <tbody>
-            {students.map((s: any) => (
+            {g.list.map((s: any) => (
               <>
               <tr class="border-t border-gray-100 hover:bg-gray-50 transition-colors">
                 <td class="px-4 py-3">
@@ -335,6 +356,15 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
                     <a href={`/admin/recordings?student=${s.id}`}
                        class="text-emerald-600 hover:text-emerald-800 text-xs font-medium underline underline-offset-2">Videos</a>
                     <form method="POST" class="inline">
+                      <input type="hidden" name="action"    value="pause" />
+                      <input type="hidden" name="id"        value={s.id} />
+                      <input type="hidden" name="is_paused" value={String(s.is_paused === true)} />
+                      <button type="submit"
+                              class="text-sky-600 hover:text-sky-800 text-xs font-medium underline underline-offset-2">
+                        {s.is_paused ? 'Unpause' : 'Pause'}
+                      </button>
+                    </form>
+                    <form method="POST" class="inline">
                       <input type="hidden" name="action"    value="toggle" />
                       <input type="hidden" name="id"        value={s.id} />
                       <input type="hidden" name="is_active" value={String(s.is_active)} />
@@ -359,7 +389,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               {/* Inline edit form — expands below the row when ?edit=id */}
               {editId === s.id && (
                 <tr class="bg-gold/5 border-t border-gold/30">
-                  <td colspan="5" class="px-4 py-5">
+                  <td colspan="6" class="px-4 py-5">
                     <div class="flex items-center justify-between gap-3 mb-3">
                       <h3 class="font-semibold text-navy text-sm">Editing: {s.name}</h3>
                       {(diagnosisCounts as any)[s.id] && (
@@ -455,6 +485,8 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
         </table>
       )}
     </div>
+    </section>
+    ))}
 
   </div>
 </AdminLayout>
