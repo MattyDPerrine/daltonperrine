@@ -290,7 +290,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Name</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden md:table-cell">Email</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden xl:table-cell">Homework Link</th>
-              <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden sm:table-cell">Recordings</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider hidden sm:table-cell whitespace-nowrap">Lessons Left</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Status</th>
               <th class="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider">Actions</th>
             </tr>
@@ -330,15 +330,17 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
                   </div>
                 </td>
                 <td class="px-4 py-3 hidden sm:table-cell">
-                  {(recordingCounts as any)[s.id] ? (
-                    <a href={`/admin/recordings?student=${s.id}`}
-                       class="inline-flex items-center gap-1 text-xs text-gold underline underline-offset-2 font-medium">
-                      🎬 {(recordingCounts as any)[s.id]}
-                    </a>
+                  {s.lessons_remaining === null || s.lessons_remaining === undefined ? (
+                    <a href={`/admin/students?edit=${s.id}`} class="text-xs text-gray-400 hover:text-gold" title="Not tracked. Click to set.">—</a>
                   ) : (
-                    <a href={`/admin/recordings?success=&student=${s.id}`}
-                       class="text-xs text-gray-400 hover:text-gold underline underline-offset-2">
-                      + Add
+                    <a href={`/admin/students?edit=${s.id}`} title="Edit lessons remaining"
+                       class:list={[
+                         'inline-flex items-center justify-center min-w-[2rem] px-2 py-0.5 rounded-full text-xs font-semibold border',
+                         s.lessons_remaining === 0 ? 'bg-red-50 text-red-700 border-red-200'
+                           : s.lessons_remaining === 1 ? 'bg-amber-50 text-amber-700 border-amber-200'
+                           : 'bg-navy/5 text-navy border-navy/10',
+                       ]}>
+                      {s.lessons_remaining}
                     </a>
                   )}
                 </td>
