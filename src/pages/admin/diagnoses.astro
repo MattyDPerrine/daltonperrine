@@ -3,7 +3,9 @@
  * src/pages/admin/diagnoses.astro  —  Free Game Diagnosis leads
  *
  * Leads are rows in `students` with is_lead = true and is_active = false,
- * so their portal link does not work until they are converted.
+ * so they never get a working portal link. Setting a lead to "Became student"
+ * only changes the status; the real student record is created by hand on
+ * /admin/students.
  * Diagnosis notes live in `diagnosis_notes` and are never shown in any portal.
  *
  *   /admin/diagnoses               list of leads + stats
@@ -53,15 +55,6 @@ if (Astro.request.method === 'POST') {
   const action = form.get('action')?.toString() ?? '';
   const id = form.get('id')?.toString() ?? '';
 
-  // Convert a lead into a real student (portal link starts working)
-  const convert = async (leadId: string) => {
-    const { error } = await supabaseAdmin
-      .from('students')
-      .update({ is_lead: false, is_active: true, lead_status: 'became_student' })
-      .eq('id', leadId);
-    return error;
-  };
-
   if (action === 'create') {
     const name = form.get('name')?.toString().trim() ?? '';
     const email = form.get('email')?.toString().trim() ?? '';
@@ -79,7 +72,7 @@ if (Astro.request.method === 'POST') {
           access_token: generateAccessToken(),
           is_active: false,
           is_lead: true,
-          lead_status: statusValues.includes(status) && status !== 'became_student' ? status : 'booked',
+          lead_status: statusValues.includes(status) ? status : 'booked',
         })
         .select('id')
         .single();
@@ -91,11 +84,7 @@ if (Astro.request.method === 'POST') {
   if (action === 'status') {
     const status = form.get('lead_status')?.toString() ?? '';
     if (!statusValues.includes(status)) flashError = 'Unknown status.';
-    else if (status === 'became_student') {
-      const error = await convert(id);
-      if (error) flashError = error.message;
-      else return Astro.redirect(`/admin/students?edit=${id}&success=${encodeURIComponent('Converted to student. Set their pricing page and lessons, then send their portal link.')}`);
-    } else {
+    else {
       const { error } = await supabaseAdmin.from('students').update({ lead_status: status }).eq('id', id);
       if (error) flashError = error.message;
       else return back('Status updated', form.get('stay')?.toString() === '1' ? id : undefined);
@@ -115,12 +104,6 @@ if (Astro.request.method === 'POST') {
       if (error) flashError = error.message;
       else return back('Lead updated', id);
     }
-  }
-
-  if (action === 'convert') {
-    const error = await convert(id);
-    if (error) flashError = error.message;
-    else return Astro.redirect(`/admin/students?edit=${id}&success=${encodeURIComponent('Converted to student. Set their pricing page and lessons, then send their portal link.')}`);
   }
 
   if (action === 'delete-lead') {
@@ -182,7 +165,7 @@ const conversion = hadCall ? Math.round((counts.became_student / hadCall) * 100)
 
 const filter = Astro.url.searchParams.get('status') ?? '';
 const listed = people.filter((p) =>
-  filter ? p.lead_status === filter : p.is_lead === true && p.lead_status !== 'passed'
+  filter ? p.lead_status === filter : p.lead_status !== 'passed' && p.lead_status !== 'became_student'
 );
 
 // Single lead view
@@ -267,7 +250,7 @@ if (leadParam && !setupNeeded) {
               <div>
                 <label class="admin-label">Status</label>
                 <select name="lead_status" class="admin-input">
-                  {LEAD_STATUSES.filter((s) => s.value !== 'became_student').map((s) => (
+                  {LEAD_STATUSES.map((s) => (
                     <option value={s.value}>{s.label}</option>
                   ))}
                 </select>
@@ -350,13 +333,6 @@ if (leadParam && !setupNeeded) {
                       <td>
                         <div class="flex items-center gap-3 flex-wrap text-xs font-medium">
                           <a href={`/admin/diagnoses?lead=${p.id}`} class="text-navy underline underline-offset-2 hover:text-gold">Open</a>
-                          {p.is_lead && (
-                            <form method="POST" class="inline" onsubmit="return confirm('Convert to a student? Their portal link will start working.')">
-                              <input type="hidden" name="action" value="convert" />
-                              <input type="hidden" name="id" value={p.id} />
-                              <button type="submit" class="text-emerald-600 underline underline-offset-2 hover:text-emerald-800">Convert to student</button>
-                            </form>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -447,14 +423,10 @@ if (leadParam && !setupNeeded) {
 
           {lead.is_lead && (
             <div class="admin-card p-5 space-y-3">
-              <form method="POST" onsubmit="return confirm('Convert to a student? Their portal link will start working.')">
-                <input type="hidden" name="action" value="convert" />
-                <input type="hidden" name="id" value={lead.id} />
-                <button type="submit" class="w-full inline-flex justify-center items-center gap-2 bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg text-sm hover:bg-emerald-700">
-                  ✓ Convert to student
-                </button>
-              </form>
-              <p class="text-xs text-gray-500">Turns on their portal link and moves them to Students. Diagnosis notes stay attached and private.</p>
+              <p class="text-xs text-gray-500">
+                Setting the status to "Became student" only updates this lead. Create their student portal yourself on the
+                <a href="/admin/students" class="text-gold underline underline-offset-2">Students page</a>.
+              </p>
               <form method="POST" onsubmit="return confirm('Delete this lead and all their diagnosis notes? This cannot be undone.')">
                 <input type="hidden" name="action" value="delete-lead" />
                 <input type="hidden" name="id" value={lead.id} />
@@ -531,16 +503,8 @@ if (leadParam && !setupNeeded) {
     document.getElementById('add-form-wrap')?.classList.add('hidden');
     document.getElementById('show-add-form')?.classList.remove('hidden');
   });
-  // Status dropdowns save on change. Choosing "Became student" converts after a confirm.
+  // Status dropdowns save on change.
   document.querySelectorAll('.status-select').forEach((sel) => {
-    const original = sel.value;
-    sel.addEventListener('change', () => {
-      if (sel.value === 'became_student' &&
-          !confirm('Convert to a student? Their portal link will start working.')) {
-        sel.value = original;
-        return;
-      }
-      sel.form.submit();
-    });
+    sel.addEventListener('change', () => sel.form.submit());
   });
 </script>
