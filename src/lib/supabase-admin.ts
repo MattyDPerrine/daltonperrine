@@ -220,6 +220,7 @@ export interface MissingHomeworkItem {
   student: any;
   lessonDate: string;        // YYYY-MM-DD
   sources: string[];         // where the lesson came from: 'notes' | 'recording'
+  olderMissing: number;      // other earlier lessons for this student also without homework
 }
 export interface LessonsLowItem {
   student: any;
@@ -235,8 +236,9 @@ const addDays = (iso: string, n: number) => {
 
 /**
  * Build the To-Do list.
- *  - Missing homework: a lesson (from lesson notes or recordings, last 30 days)
- *    with no homework for that student dated from 1 day before to 6 days after it.
+ *  - Missing homework: one row per student, showing their most recent lesson
+ *    (from lesson notes or recordings, last 30 days) with no homework dated
+ *    the same day as the lesson.
  *  - Lessons remaining: active students at 0 (urgent) or 1 (heads-up).
  * Only active students who aren't diagnosis leads or paused are included.
  */
@@ -287,14 +289,19 @@ export async function getTodoItems(): Promise<{
 
   const missingHomework: MissingHomeworkItem[] = [];
   for (const [sid, dates] of lessons) {
-    const hw = hwDates.get(sid) ?? [];
-    for (const [date, sources] of dates) {
-      if (dismissed.has(`${sid}|${date}`)) continue;
-      const from = addDays(date, -1);
-      const to = addDays(date, 6);
-      if (hw.some((h) => h >= from && h <= to)) continue;
-      missingHomework.push({ student: byId.get(sid), lessonDate: date, sources: [...sources].sort() });
-    }
+    const hw = new Set(hwDates.get(sid) ?? []);
+    const missing = [...dates.keys()]
+      .filter((date) => !dismissed.has(`${sid}|${date}`) && !hw.has(date))
+      .sort()
+      .reverse();
+    if (missing.length === 0) continue;
+    const latest = missing[0];
+    missingHomework.push({
+      student: byId.get(sid),
+      lessonDate: latest,
+      sources: [...dates.get(latest)!].sort(),
+      olderMissing: missing.length - 1,
+    });
   }
   missingHomework.sort((a, b) => b.lessonDate.localeCompare(a.lessonDate) || a.student.name.localeCompare(b.student.name));
 

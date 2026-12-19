@@ -62,7 +62,7 @@ function formatDateShort(d: string | null) {
           <p class="text-sm text-gray-600 mt-0.5">
             {todoTotal > 0
               ? [
-                  hwCount && `${hwCount} lesson${hwCount === 1 ? '' : 's'} without homework`,
+                  hwCount && `${hwCount} student${hwCount === 1 ? '' : 's'} missing homework`,
                   zeroCount && `${zeroCount} student${zeroCount === 1 ? '' : 's'} at 0 lessons`,
                   oneCount && `${oneCount} at 1 lesson`,
                 ].filter(Boolean).join(' · ')

@@ -68,8 +68,8 @@ const total = missingHomework.length + lessonsLow.length;
     <!-- ── Missing homework ───────────────────────────────────────────── -->
     <section>
       <div class="flex items-baseline justify-between gap-3 mb-3">
-        <h2 class="font-semibold text-navy text-lg">📝 Lessons without homework <span class="text-gray-400 font-normal text-sm">({missingHomework.length})</span></h2>
-        <p class="text-xs text-gray-400">Lessons from the last {TODO_LOOKBACK_DAYS} days, based on lesson notes and recordings</p>
+        <h2 class="font-semibold text-navy text-lg">📝 Students missing homework <span class="text-gray-400 font-normal text-sm">({missingHomework.length})</span></h2>
+        <p class="text-xs text-gray-400">One row per student: their latest lesson from the last {TODO_LOOKBACK_DAYS} days with no homework dated that day</p>
       </div>
 
       {missingHomework.length === 0 ? (
@@ -78,12 +78,15 @@ const total = missingHomework.length + lessonsLow.length;
         </div>
       ) : (
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100">
-          {missingHomework.map(({ student, lessonDate, sources }) => (
+          {missingHomework.map(({ student, lessonDate, sources, olderMissing }) => (
             <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
               <div class="flex-grow min-w-0">
                 <p class="font-medium text-navy">{student.name}</p>
                 <p class="text-xs text-gray-500">
                   Lesson {niceDate(lessonDate)} ({daysAgo(lessonDate)}) · from {sources.map((s) => sourceLabel[s] ?? s).join(' + ')}
+                  {olderMissing > 0 && (
+                    <span class="text-gray-400"> · {olderMissing} earlier lesson{olderMissing === 1 ? '' : 's'} also without homework</span>
+                  )}
                 </p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
