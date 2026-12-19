@@ -28,3 +28,10 @@ create index if not exists idx_diagnosis_notes_student_date
 
 -- RLS on with no policies: only the server (service role key) can read or write.
 alter table public.diagnosis_notes enable row level security;
+
+-- ── Booking form answers (from the Setmore booking form) ─────────────────────
+alter table public.students add column if not exists lead_timezone     text;
+alter table public.students add column if not exists chess_username    text;
+alter table public.students add column if not exists lead_rating       text;
+alter table public.students add column if not exists lead_goal         text;
+alter table public.students add column if not exists lead_holding_back text;

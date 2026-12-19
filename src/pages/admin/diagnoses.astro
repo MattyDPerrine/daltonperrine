@@ -36,6 +36,17 @@ const leadParam = Astro.url.searchParams.get('lead') ?? '';
 const back = (msg: string, leadId?: string) =>
   Astro.redirect(`/admin/diagnoses?${leadId ? `lead=${leadId}&` : ''}success=${encodeURIComponent(msg)}`);
 
+// Booking-form answers (from Setmore), stored on the lead
+const BOOKING_FIELDS = [
+  { key: 'chess_username',    label: 'Chess.com or Lichess username', placeholder: 'e.g. Hayden8819' },
+  { key: 'lead_rating',       label: 'Rating (online / over-the-board)', placeholder: 'e.g. 1778 USCF' },
+  { key: 'lead_goal',         label: 'Goal (a rating and date)',        placeholder: 'e.g. 1900 by 12/31/2027' },
+  { key: 'lead_timezone',     label: 'Time zone',                       placeholder: 'e.g. EST' },
+  { key: 'lead_holding_back', label: "What's been holding you back?",   placeholder: 'e.g. Not sure' },
+] as const;
+const readBookingFields = (form: FormData) =>
+  Object.fromEntries(BOOKING_FIELDS.map(({ key }) => [key, form.get(key)?.toString().trim() || null]));
+
 // ── Handle form submissions ─────────────────────────────────────────────────
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
@@ -64,6 +75,7 @@ if (Astro.request.method === 'POST') {
           name,
           email: email || null,
           notes: notes || null,
+          ...readBookingFields(form),
           access_token: generateAccessToken(),
           is_active: false,
           is_lead: true,
@@ -98,7 +110,7 @@ if (Astro.request.method === 'POST') {
     else {
       const { error } = await supabaseAdmin
         .from('students')
-        .update({ name, email: email || null, notes: notes || null })
+        .update({ name, email: email || null, notes: notes || null, ...readBookingFields(form) })
         .eq('id', id);
       if (error) flashError = error.message;
       else return back('Lead updated', id);
@@ -228,7 +240,7 @@ if (leadParam && !setupNeeded) {
               <p class="text-xs text-gray-500 mt-0.5">{s.label}</p>
             </a>
           ))}
-          <div class="admin-card px-4 py-3 bg-navy">
+          <div class="rounded-xl border border-navy shadow-sm px-4 py-3 bg-navy">
             <p class="text-2xl font-bold text-gold">{conversion === null ? '—' : `${conversion}%`}</p>
             <p class="text-xs text-white/70 mt-0.5">Call → student</p>
           </div>
@@ -261,9 +273,22 @@ if (leadParam && !setupNeeded) {
                 </select>
               </div>
             </div>
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">From their booking form</p>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {BOOKING_FIELDS.filter((f) => f.key !== 'lead_holding_back').map((f) => (
+                <div>
+                  <label class="admin-label">{f.label}</label>
+                  <input type="text" name={f.key} class="admin-input" placeholder={f.placeholder} />
+                </div>
+              ))}
+            </div>
             <div>
-              <label class="admin-label">Quick notes <span class="text-gray-400">(username, rating, goal)</span></label>
-              <textarea name="notes" rows="2" class="admin-input resize-y" placeholder="e.g. noah17brown · ~800 rapid · wants 1500 in a few months"></textarea>
+              <label class="admin-label">What's been holding you back?</label>
+              <textarea name="lead_holding_back" rows="2" class="admin-input resize-y" placeholder="Their answer from the booking form"></textarea>
+            </div>
+            <div>
+              <label class="admin-label">Private notes <span class="text-gray-400">(your own notes)</span></label>
+              <textarea name="notes" rows="2" class="admin-input resize-y" placeholder="e.g. Plan: converting advantages, positional and material"></textarea>
             </div>
             <div class="flex gap-3">
               <button type="submit" class="admin-btn-primary">Add Lead</button>
@@ -283,7 +308,7 @@ if (leadParam && !setupNeeded) {
               <thead class="bg-navy">
                 <tr>
                   <th>Name</th>
-                  <th class="hidden md:table-cell">Quick notes</th>
+                  <th class="hidden md:table-cell">Goal</th>
                   <th>Status</th>
                   <th class="hidden sm:table-cell">Notes</th>
                   <th>Actions</th>
@@ -297,8 +322,11 @@ if (leadParam && !setupNeeded) {
                       <td>
                         <a href={`/admin/diagnoses?lead=${p.id}`} class="font-medium text-navy hover:text-gold">{p.name}</a>
                         {p.email && <p class="text-gray-400 text-xs">{p.email}</p>}
+                        {(p.chess_username || p.lead_rating) && (
+                          <p class="text-gray-500 text-xs">{[p.chess_username, p.lead_rating].filter(Boolean).join(' · ')}</p>
+                        )}
                       </td>
-                      <td class="hidden md:table-cell text-gray-500 text-xs max-w-xs truncate" title={p.notes ?? ''}>{p.notes ?? '—'}</td>
+                      <td class="hidden md:table-cell text-gray-500 text-xs max-w-xs truncate" title={p.lead_goal ?? ''}>{p.lead_goal ?? '—'}</td>
                       <td>
                         {p.is_lead ? (
                           <form method="POST">
@@ -372,8 +400,18 @@ if (leadParam && !setupNeeded) {
                     <label class="admin-label">Email</label>
                     <input type="email" name="email" value={lead.email ?? ''} class="admin-input" />
                   </div>
+                  {BOOKING_FIELDS.map((f) => (
+                    <div>
+                      <label class="admin-label">{f.label}</label>
+                      {f.key === 'lead_holding_back' ? (
+                        <textarea name={f.key} rows="2" class="admin-input resize-y" placeholder={f.placeholder}>{lead[f.key] ?? ''}</textarea>
+                      ) : (
+                        <input type="text" name={f.key} value={lead[f.key] ?? ''} class="admin-input" placeholder={f.placeholder} />
+                      )}
+                    </div>
+                  ))}
                   <div>
-                    <label class="admin-label">Quick notes</label>
+                    <label class="admin-label">Private notes</label>
                     <textarea name="notes" rows="3" class="admin-input resize-y">{lead.notes ?? ''}</textarea>
                   </div>
                   <button type="submit" class="admin-btn-secondary w-full justify-center">Save details</button>
@@ -392,6 +430,14 @@ if (leadParam && !setupNeeded) {
                 </form>
               </>
             ) : (
+              <dl class="space-y-2 mb-4 text-sm">
+                {BOOKING_FIELDS.filter((f) => lead[f.key]).map((f) => (
+                  <div>
+                    <dt class="text-xs text-gray-500">{f.label}</dt>
+                    <dd class="text-gray-800">{lead[f.key]}</dd>
+                  </div>
+                ))}
+              </dl>
               <p class="text-sm text-gray-600">
                 Converted to a student.
                 <a href={`/admin/students?edit=${lead.id}`} class="text-gold underline underline-offset-2">Edit student →</a>
