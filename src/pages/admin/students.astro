@@ -28,6 +28,7 @@ if (Astro.request.method === 'POST') {
     const lessonsRawC     = form.get('lessons_remaining')?.toString().trim() ?? '';
     const lessonsRemaining = lessonsRawC !== '' ? parseInt(lessonsRawC, 10) : null;
     const showDiscordC    = form.get('show_discord') !== 'false';
+    const docUrlC         = form.get('notes_doc_url')?.toString().trim() ?? '';
 
     if (!name) {
       flashError = 'Name is required.';
@@ -42,6 +43,7 @@ if (Astro.request.method === 'POST') {
         study_url:          (studyType === 'lichess' || studyType === 'chesscom') ? (studyUrl || null) : null,
         lessons_remaining:  (lessonsRemaining !== null && !isNaN(lessonsRemaining)) ? lessonsRemaining : null,
         show_discord:       showDiscordC,
+        notes_doc_url:      docUrlC || null,
         access_token: token,
         is_active: true,
       });
@@ -65,6 +67,7 @@ if (Astro.request.method === 'POST') {
     const lessonsRawE     = form.get('lessons_remaining')?.toString().trim() ?? '';
     const lessonsRemaining = lessonsRawE !== '' ? parseInt(lessonsRawE, 10) : null;
     const showDiscordE    = form.get('show_discord') !== 'false';
+    const docUrlE         = form.get('notes_doc_url')?.toString().trim() ?? '';
 
     if (!name) {
       flashError = 'Name is required.';
@@ -78,6 +81,7 @@ if (Astro.request.method === 'POST') {
         study_url:          (studyType === 'lichess' || studyType === 'chesscom') ? (studyUrl || null) : null,
         lessons_remaining:  (lessonsRemaining !== null && !isNaN(lessonsRemaining)) ? lessonsRemaining : null,
         show_discord:       showDiscordE,
+        notes_doc_url:      docUrlE || null,
       }).eq('id', id);
       if (error) { flashError = error.message; }
       else        { return Astro.redirect('/admin/students?success=Student+updated'); }
@@ -227,6 +231,13 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
         </div>
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-1">
+            Coaching Notes Doc <span class="text-gray-400">(Google Doc link, only you see this)</span>
+          </label>
+          <input type="url" name="notes_doc_url" placeholder="https://docs.google.com/document/d/..."
+                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent" />
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1">
             Private Notes <span class="text-gray-400">(only you can see this)</span>
           </label>
           <textarea name="notes" rows="3" placeholder="e.g. Focuses on endgames, has USCF rating 1450..."
@@ -268,7 +279,13 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               <>
               <tr class="border-t border-gray-100 hover:bg-gray-50 transition-colors">
                 <td class="px-4 py-3">
-                  <p class="font-medium text-navy text-sm">{s.name}</p>
+                  <p class="font-medium text-navy text-sm">
+                    {s.name}
+                    {s.notes_doc_url && (
+                      <a href={s.notes_doc_url} target="_blank" rel="noopener noreferrer"
+                         class="ml-1.5 text-xs text-gold hover:text-gold-hover" title="Open coaching notes doc">📄 Doc</a>
+                    )}
+                  </p>
                   {s.notes && (
                     <p class="text-gray-400 text-xs mt-0.5 truncate max-w-48" title={s.notes}>📝 {s.notes}</p>
                   )}
@@ -402,6 +419,11 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
                           <option value="true"  selected={s.show_discord !== false}>Show on portal (default)</option>
                           <option value="false" selected={s.show_discord === false}>Hide from portal</option>
                         </select>
+                      </div>
+                      <div class="mb-4">
+                        <label class="block text-xs font-medium text-gray-700 mb-1">Coaching Notes Doc <span class="text-gray-400">(Google Doc link)</span></label>
+                        <input type="url" name="notes_doc_url" value={s.notes_doc_url ?? ''} placeholder="https://docs.google.com/document/d/..."
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent" />
                       </div>
                       <div class="mb-4">
                         <label class="block text-xs font-medium text-gray-700 mb-1">Private Notes</label>

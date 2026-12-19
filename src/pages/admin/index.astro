@@ -5,14 +5,19 @@
 export const prerender = false;
 
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { getAllStudents, getAllAssignments, getAllRecordings } from '../../lib/supabase-admin';
+import { getAllStudents, getAllAssignments, getAllRecordings, getTodoItems } from '../../lib/supabase-admin';
 
 // ── Data ─────────────────────────────────────────────────────────────────────
-const [students, assignments, recordings] = await Promise.all([
+const [students, assignments, recordings, todo] = await Promise.all([
   getAllStudents(),
   getAllAssignments(),
   getAllRecordings(),
+  getTodoItems(),
 ]);
+const hwCount = todo.missingHomework.length;
+const zeroCount = todo.lessonsLow.filter((l) => l.remaining === 0).length;
+const oneCount = todo.lessonsLow.filter((l) => l.remaining === 1).length;
+const todoTotal = hwCount + zeroCount + oneCount;
 
 const activeStudents = students.filter((s: any) => s.is_active);
 const recent = assignments.slice(0, 5);
@@ -44,6 +49,29 @@ function formatDateShort(d: string | null) {
         ✅ {success}
       </div>
     )}
+
+    <!-- Needs attention -->
+    <a href="/admin/todo"
+       class:list={[
+         'block rounded-xl border shadow-sm p-5 mb-6 transition-shadow hover:shadow-md',
+         todoTotal > 0 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200',
+       ]}>
+      <div class="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <p class="font-semibold text-navy">{todoTotal > 0 ? '⚠️ Needs attention' : '✅ All caught up'}</p>
+          <p class="text-sm text-gray-600 mt-0.5">
+            {todoTotal > 0
+              ? [
+                  hwCount && `${hwCount} lesson${hwCount === 1 ? '' : 's'} without homework`,
+                  zeroCount && `${zeroCount} student${zeroCount === 1 ? '' : 's'} at 0 lessons`,
+                  oneCount && `${oneCount} at 1 lesson`,
+                ].filter(Boolean).join(' · ')
+              : 'Every recent lesson has homework and nobody is low on lessons.'}
+          </p>
+        </div>
+        <span class="text-sm font-semibold text-navy underline underline-offset-2">Open To-Do →</span>
+      </div>
+    </a>
 
     <!-- Stats grid -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

@@ -82,6 +82,14 @@ const recordingsForClient = (allRecordings ?? []).map((r: any) => ({
   student_name: r.student?.name ?? '',
 }));
 
+// Prefill from the To-Do page: /admin/assignments/new?student=ID&lesson_date=YYYY-MM-DD
+const prefillStudent = Astro.url.searchParams.get('student') ?? '';
+const prefillDate    = Astro.url.searchParams.get('lesson_date') ?? '';
+const prefillName    = (students ?? []).find((s: any) => s.id === prefillStudent)?.name ?? '';
+const prefillTitle   = prefillName && prefillDate
+  ? (() => { const [y, m, d] = prefillDate.split('-'); return `${prefillName}'s Homework - ${Number(m)}/${Number(d)}/${y.slice(2)}`; })()
+  : '';
+
 const supabaseUrl     = import.meta.env.SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
 ---
@@ -121,13 +129,13 @@ const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
             <label class="block text-sm font-medium text-gray-700 mb-1">
               Title <span class="text-red-500">*</span>
             </label>
-            <input type="text" name="title" required
+            <input type="text" name="title" required value={prefillTitle}
                    placeholder="e.g. Homework – March 12, 2026"
                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Lesson Date</label>
-            <input type="date" name="lesson_date"
+            <input type="date" name="lesson_date" value={prefillDate}
                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent" />
           </div>
         </div>
@@ -152,7 +160,7 @@ const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
             {students.map((s: any) => (
               <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gold/5
                              hover:border-gold/40 cursor-pointer transition-colors student-checkbox-label">
-                <input type="checkbox" name="student_ids[]" value={s.id}
+                <input type="checkbox" name="student_ids[]" value={s.id} checked={s.id === prefillStudent}
                        class="rounded text-gold focus:ring-gold student-checkbox" />
                 <span class="text-sm text-navy">{s.name}</span>
                 {s.email && <span class="text-xs text-gray-400 truncate">{s.email}</span>}

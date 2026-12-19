@@ -1,0 +1,165 @@
+---
+/**
+ * src/pages/admin/todo.astro  —  To-Do reminders
+ *   1. Lessons with no homework assigned (last 30 days)
+ *   2. Students at 0 lessons remaining (urgent) or 1 (heads-up)
+ */
+export const prerender = false;
+
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { supabaseAdmin, getTodoItems, TODO_LOOKBACK_DAYS } from '../../lib/supabase-admin';
+
+let flashSuccess = Astro.url.searchParams.get('success') ?? '';
+let flashError = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = form.get('action')?.toString() ?? '';
+  const studentId = form.get('student_id')?.toString() ?? '';
+  const refDate = form.get('ref_date')?.toString() ?? '';
+
+  if (action === 'dismiss-homework' && studentId && refDate) {
+    const { error } = await supabaseAdmin
+      .from('todo_dismissals')
+      .upsert({ student_id: studentId, kind: 'homework', ref_date: refDate }, { onConflict: 'student_id,kind,ref_date' });
+    if (error) flashError = error.message;
+    else return Astro.redirect('/admin/todo?success=' + encodeURIComponent('Marked as not needed'));
+  }
+}
+
+const { missingHomework, lessonsLow, dismissalsReady } = await getTodoItems();
+
+function niceDate(iso: string) {
+  return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function daysAgo(iso: string) {
+  const ms = Date.now() - new Date(iso + 'T12:00:00').getTime();
+  const d = Math.max(0, Math.round(ms / 86400000));
+  return d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+}
+const sourceLabel: Record<string, string> = { notes: 'lesson notes', recording: 'recording' };
+const total = missingHomework.length + lessonsLow.length;
+---
+
+<AdminLayout title="To-Do | Admin">
+
+  <div class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-5 max-w-7xl mx-auto w-full">
+    <h1 class="text-2xl font-bold text-navy font-playfair">To-Do</h1>
+    <p class="text-gray-500 text-sm mt-0.5">
+      {total === 0 ? 'All caught up.' : `${total} item${total === 1 ? '' : 's'} need${total === 1 ? 's' : ''} attention.`}
+    </p>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    {flashSuccess && (
+      <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-4 py-3 text-sm">✅ {flashSuccess}</div>
+    )}
+    {flashError && (
+      <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">⚠️ {flashError}</div>
+    )}
+    {!dismissalsReady && (
+      <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-5 py-4 text-sm">
+        <p class="font-semibold mb-1">One-time setup needed</p>
+        <p>Run <code class="font-mono">supabase/todo.sql</code> in the Supabase SQL Editor so "Not needed" and Google Doc links work.</p>
+      </div>
+    )}
+
+    <!-- ── Missing homework ───────────────────────────────────────────── -->
+    <section>
+      <div class="flex items-baseline justify-between gap-3 mb-3">
+        <h2 class="font-semibold text-navy text-lg">📝 Lessons without homework <span class="text-gray-400 font-normal text-sm">({missingHomework.length})</span></h2>
+        <p class="text-xs text-gray-400">Lessons from the last {TODO_LOOKBACK_DAYS} days, based on lesson notes and recordings</p>
+      </div>
+
+      {missingHomework.length === 0 ? (
+        <div class="bg-white rounded-xl border border-gray-200 px-6 py-8 text-center text-gray-400 text-sm italic">
+          Every recent lesson has homework. 🎉
+        </div>
+      ) : (
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100">
+          {missingHomework.map(({ student, lessonDate, sources }) => (
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex-grow min-w-0">
+                <p class="font-medium text-navy">{student.name}</p>
+                <p class="text-xs text-gray-500">
+                  Lesson {niceDate(lessonDate)} ({daysAgo(lessonDate)}) · from {sources.map((s) => sourceLabel[s] ?? s).join(' + ')}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <a href={`/admin/assignments/new?student=${student.id}&lesson_date=${lessonDate}`}
+                   class="inline-flex items-center bg-gold text-navy font-semibold px-3 py-1.5 rounded-lg text-xs hover:bg-gold-hover">
+                  + Create homework
+                </a>
+                {student.notes_doc_url && (
+                  <a href={student.notes_doc_url} target="_blank" rel="noopener noreferrer"
+                     class="inline-flex items-center bg-white text-navy font-medium px-3 py-1.5 rounded-lg text-xs border border-gray-200 hover:bg-gray-50">
+                    📄 Open doc
+                  </a>
+                )}
+                {dismissalsReady && (
+                  <form method="POST">
+                    <input type="hidden" name="action" value="dismiss-homework" />
+                    <input type="hidden" name="student_id" value={student.id} />
+                    <input type="hidden" name="ref_date" value={lessonDate} />
+                    <button type="submit" class="text-gray-400 hover:text-gray-700 text-xs underline underline-offset-2 px-1">
+                      Not needed
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- ── Lessons remaining ──────────────────────────────────────────── -->
+    <section>
+      <div class="flex items-baseline justify-between gap-3 mb-3">
+        <h2 class="font-semibold text-navy text-lg">🎟️ Lessons remaining <span class="text-gray-400 font-normal text-sm">({lessonsLow.length})</span></h2>
+        <p class="text-xs text-gray-400">Active students at 0 or 1. Students with this field blank aren't tracked.</p>
+      </div>
+
+      {lessonsLow.length === 0 ? (
+        <div class="bg-white rounded-xl border border-gray-200 px-6 py-8 text-center text-gray-400 text-sm italic">
+          Nobody is at 0 or 1 lessons.
+        </div>
+      ) : (
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100">
+          {lessonsLow.map(({ student, remaining }) => (
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex-grow min-w-0 flex items-center gap-3">
+                <span class:list={[
+                  'inline-flex items-center justify-center w-8 h-8 rounded-full font-bold text-sm flex-shrink-0',
+                  remaining === 0 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200',
+                ]}>{remaining}</span>
+                <div>
+                  <p class="font-medium text-navy">{student.name}</p>
+                  <p class="text-xs text-gray-500">
+                    {remaining === 0
+                      ? 'No lessons left. Update the count if they bought more, or check in about a new package.'
+                      : 'One lesson left. A good time to mention their next package.'}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <a href={`/admin/students?edit=${student.id}`}
+                   class="inline-flex items-center bg-white text-navy font-medium px-3 py-1.5 rounded-lg text-xs border border-gray-200 hover:bg-gray-50">
+                  Edit lessons
+                </a>
+                {student.notes_doc_url && (
+                  <a href={student.notes_doc_url} target="_blank" rel="noopener noreferrer"
+                     class="inline-flex items-center bg-white text-navy font-medium px-3 py-1.5 rounded-lg text-xs border border-gray-200 hover:bg-gray-50">
+                    📄 Open doc
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+  </div>
+</AdminLayout>

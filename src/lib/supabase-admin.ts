@@ -210,3 +210,97 @@ export function generateAccessToken(): string {
   }
   return token;
 }
+
+// ── Admin To-Do ──────────────────────────────────────────────────────────────
+
+/** How far back to look for lessons that are missing homework. */
+export const TODO_LOOKBACK_DAYS = 30;
+
+export interface MissingHomeworkItem {
+  student: any;
+  lessonDate: string;        // YYYY-MM-DD
+  sources: string[];         // where the lesson came from: 'notes' | 'recording'
+}
+export interface LessonsLowItem {
+  student: any;
+  remaining: number;         // 0 or 1
+}
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return isoDay(d);
+};
+
+/**
+ * Build the To-Do list.
+ *  - Missing homework: a lesson (from lesson notes or recordings, last 30 days)
+ *    with no homework for that student dated from 1 day before to 6 days after it.
+ *  - Lessons remaining: active students at 0 (urgent) or 1 (heads-up).
+ * Only active students who aren't diagnosis leads are included.
+ */
+export async function getTodoItems(): Promise<{
+  missingHomework: MissingHomeworkItem[];
+  lessonsLow: LessonsLowItem[];
+  dismissalsReady: boolean;
+}> {
+  const today = isoDay(new Date());
+  const since = addDays(today, -TODO_LOOKBACK_DAYS);
+
+  const [studentsRes, notesRes, recsRes, hwRes, dismissRes] = await Promise.all([
+    supabaseAdmin.from('students').select('*').eq('is_active', true).order('name'),
+    supabaseAdmin.from('lesson_notes').select('student_id, lesson_date').gte('lesson_date', since).lte('lesson_date', today),
+    supabaseAdmin.from('lesson_recordings').select('student_id, lesson_date').gte('lesson_date', since).lte('lesson_date', today),
+    supabaseAdmin.from('student_assignments').select('student_id, assigned_at, assignment:assignments(lesson_date)'),
+    supabaseAdmin.from('todo_dismissals').select('student_id, kind, ref_date').eq('kind', 'homework'),
+  ]);
+
+  const students = (studentsRes.data ?? []).filter((s: any) => s.is_lead !== true);
+  const byId = new Map(students.map((s: any) => [s.id, s]));
+
+  // Lessons per student: date -> sources
+  const lessons = new Map<string, Map<string, Set<string>>>();
+  const addLesson = (sid: string, date: string, source: string) => {
+    if (!byId.has(sid) || !date) return;
+    const m = lessons.get(sid) ?? new Map<string, Set<string>>();
+    const set = m.get(date) ?? new Set<string>();
+    set.add(source);
+    m.set(date, set);
+    lessons.set(sid, m);
+  };
+  for (const n of notesRes.data ?? []) addLesson(n.student_id, String(n.lesson_date).slice(0, 10), 'notes');
+  for (const r of recsRes.data ?? []) addLesson(r.student_id, String(r.lesson_date).slice(0, 10), 'recording');
+
+  // Homework dates per student (lesson date, or the day it was assigned)
+  const hwDates = new Map<string, string[]>();
+  for (const row of (hwRes.data ?? []) as any[]) {
+    const d = row.assignment?.lesson_date ?? (row.assigned_at ? String(row.assigned_at).slice(0, 10) : null);
+    if (!d) continue;
+    const list = hwDates.get(row.student_id) ?? [];
+    list.push(String(d).slice(0, 10));
+    hwDates.set(row.student_id, list);
+  }
+
+  const dismissed = new Set((dismissRes.data ?? []).map((d: any) => `${d.student_id}|${String(d.ref_date).slice(0, 10)}`));
+
+  const missingHomework: MissingHomeworkItem[] = [];
+  for (const [sid, dates] of lessons) {
+    const hw = hwDates.get(sid) ?? [];
+    for (const [date, sources] of dates) {
+      if (dismissed.has(`${sid}|${date}`)) continue;
+      const from = addDays(date, -1);
+      const to = addDays(date, 6);
+      if (hw.some((h) => h >= from && h <= to)) continue;
+      missingHomework.push({ student: byId.get(sid), lessonDate: date, sources: [...sources].sort() });
+    }
+  }
+  missingHomework.sort((a, b) => b.lessonDate.localeCompare(a.lessonDate) || a.student.name.localeCompare(b.student.name));
+
+  const lessonsLow: LessonsLowItem[] = students
+    .filter((s: any) => s.lessons_remaining === 0 || s.lessons_remaining === 1)
+    .map((s: any) => ({ student: s, remaining: s.lessons_remaining }))
+    .sort((a, b) => a.remaining - b.remaining || a.student.name.localeCompare(b.student.name));
+
+  return { missingHomework, lessonsLow, dismissalsReady: !dismissRes.error };
+}
