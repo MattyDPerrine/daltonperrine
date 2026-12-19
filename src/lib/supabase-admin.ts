@@ -93,7 +93,7 @@ export const LEAD_STATUSES = [
   { value: 'diagnosed',      label: 'Diagnosed',       badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
   { value: 'followed_up',    label: 'Followed up',     badge: 'bg-amber-50 text-amber-700 border-amber-200' },
   { value: 'became_student', label: 'Became student',  badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { value: 'passed',         label: 'Passed',          badge: 'bg-gray-100 text-gray-500 border-gray-200' },
+  { value: 'passed',         label: "Didn't become a student",          badge: 'bg-gray-100 text-gray-500 border-gray-200' },
 ] as const;
 
 /**
