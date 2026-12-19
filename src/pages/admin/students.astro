@@ -257,7 +257,7 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
     </div>
 
     <!-- ── Students table ─────────────────────────────────────────────── -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
       {!students || students.length === 0 ? (
         <div class="px-6 py-16 text-center text-gray-400 italic text-sm">
           No students yet. Click "Add New Student" to get started.
@@ -279,11 +279,13 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
               <>
               <tr class="border-t border-gray-100 hover:bg-gray-50 transition-colors">
                 <td class="px-4 py-3">
-                  <p class="font-medium text-navy text-sm">
+                  <p class="font-medium text-navy text-sm flex items-center gap-2 whitespace-nowrap">
                     {s.name}
                     {s.notes_doc_url && (
                       <a href={s.notes_doc_url} target="_blank" rel="noopener noreferrer"
-                         class="ml-1.5 text-xs text-gold hover:text-gold-hover" title="Open coaching notes doc">📄 Doc</a>
+                         class="inline-flex items-center px-1.5 py-0.5 rounded border border-gold/40 bg-gold/10
+                                text-[10px] font-semibold uppercase tracking-wide text-gold hover:bg-gold/20 leading-none"
+                         title="Open coaching notes doc">Doc</a>
                     )}
                   </p>
                   {s.notes && (
@@ -318,13 +320,13 @@ const editId = Astro.url.searchParams.get('edit') ?? '';
                 </td>
                 <td class="px-4 py-3">
                   <span class={s.is_active
-                    ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700'
-                    : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500'}>
+                    ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap bg-emerald-50 text-emerald-700'
+                    : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap bg-gray-100 text-gray-500'}>
                     {s.is_active ? '● Active' : '○ Inactive'}
                   </span>
                 </td>
                 <td class="px-4 py-3">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex items-center gap-3 whitespace-nowrap">
                     <a href={`/admin/students?edit=${s.id}`}
                        class="text-navy hover:text-gold text-xs font-medium underline underline-offset-2">Edit</a>
                     <a href={`/admin/recordings?student=${s.id}`}
