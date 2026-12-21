@@ -11,7 +11,7 @@
 
 // Optional: the Gmail address to send from. Leave '' to use whichever
 // Gmail account is currently active in your browser.
-const GMAIL_ACCOUNT = '';
+const GMAIL_ACCOUNT = 'NextLevelChessCoaching@gmail.com';
 
 const SUBJECT = 'Student Portal Updated';
 const DATE_PLACEHOLDER = 'DATE';
