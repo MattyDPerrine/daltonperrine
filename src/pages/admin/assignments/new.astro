@@ -67,7 +67,7 @@ if (Astro.request.method === 'POST') {
 
 // ── Data: active students + all recordings ────────────────────────────────────
 const [{ data: students = [] }, { data: allRecordings = [] }] = await Promise.all([
-  supabaseAdmin.from('students').select('id, name, email').eq('is_active', true).order('name'),
+  supabaseAdmin.from('students').select('id, name, email, access_token').eq('is_active', true).order('name'),
   supabaseAdmin
     .from('lesson_recordings')
     .select('id, title, lesson_date, student:students(name)')
@@ -90,6 +90,7 @@ const prefillTitle   = prefillName && prefillDate
   ? (() => { const [y, m, d] = prefillDate.split('-'); return `${prefillName}'s Homework - ${Number(m)}/${Number(d)}/${y.slice(2)}`; })()
   : '';
 
+const BASE_URL        = Astro.site ? Astro.site.href.replace(/\/$/, '') : 'https://daltonperrine.com';
 const supabaseUrl     = import.meta.env.SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
 ---
@@ -161,6 +162,7 @@ const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
               <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gold/5
                              hover:border-gold/40 cursor-pointer transition-colors student-checkbox-label">
                 <input type="checkbox" name="student_ids[]" value={s.id} checked={s.id === prefillStudent}
+                       data-name={s.name} data-email={s.email ?? ''} data-portal={`${BASE_URL}/homework/${s.access_token}`}
                        class="rounded text-gold focus:ring-gold student-checkbox" />
                 <span class="text-sm text-navy">{s.name}</span>
                 {s.email && <span class="text-xs text-gray-400 truncate">{s.email}</span>}
@@ -238,6 +240,7 @@ const supabaseAnonKey = import.meta.env.SUPABASE_ANON_KEY;
 <!-- Module script: item builder + chessground -->
 <script>
 import { Chessground } from 'chessground';
+import { openPortalEmail } from '../../../lib/portal-email';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 let items: string[] = [];  // ordered list of item IDs
@@ -580,7 +583,9 @@ function renumberPositions() {
 
 
 // ─── Serialize to JSON on submit ──────────────────────────────────────────────
-document.getElementById('assignment-form')?.addEventListener('submit', () => {
+let portalEmailDone = false;
+document.getElementById('assignment-form')?.addEventListener('submit', async (e) => {
+  const form = e.currentTarget as HTMLFormElement;
   const serialized = items.map((id, idx) => {
     const type = (document.getElementById(`type-${id}`) as HTMLInputElement)?.value ?? '';
     return {
@@ -596,6 +601,23 @@ document.getElementById('assignment-form')?.addEventListener('submit', () => {
     };
   });
   (document.getElementById('items-json-input') as HTMLInputElement).value = JSON.stringify(serialized);
+
+  // "Student Portal Updated" email: when exactly one student with an email is
+  // selected, open Gmail for them (body on the clipboard), then save.
+  if (portalEmailDone) return;
+  const checked = [...document.querySelectorAll<HTMLInputElement>('.student-checkbox:checked')];
+  const one = checked.length === 1 ? checked[0] : null;
+  if (one?.dataset.email) {
+    e.preventDefault();
+    portalEmailDone = true;
+    const copied = await openPortalEmail({
+      name: one.dataset.name ?? '',
+      email: one.dataset.email,
+      portalUrl: one.dataset.portal ?? '',
+    });
+    try { sessionStorage.setItem('portalEmailHint', copied ? 'paste' : 'plain'); } catch {}
+    form.submit();
+  }
 });
 </script>
 
