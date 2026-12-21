@@ -300,6 +300,7 @@ function addItem(type: string, initial: any = {}) {
   // Wire events for this item
   wireItem(id, type);
   syncEmpty();
+  renumberPositions();
 
   // Auto-init chessground if FEN item with content
   if (type === 'fen' && initial.content) {
@@ -334,7 +335,7 @@ function ta(id: string, name: string, placeholder = '', value = '', rows = 4) {
 function buildItemHTML(id: string, type: string, d: any = {}): string {
   const header = `
     <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
-      <span class="font-medium text-sm text-navy">${typeLabels[type] ?? type}</span>
+      <span class="font-medium text-sm text-navy flex items-center">${type === 'fen' ? `<span data-pos-num="${id}" class="inline-flex items-center justify-center min-w-[2.25rem] h-6 px-2 mr-2 rounded-full bg-navy text-white text-xs font-bold"></span>` : ''}${typeLabels[type] ?? type}</span>
       <input type="hidden" id="type-${id}" value="${type}" />
       <div class="flex items-center gap-2">
         <button type="button" data-move-up="${id}" title="Move up"
@@ -549,6 +550,7 @@ function removeItem(id: string) {
   document.getElementById(`item-${id}`)?.remove();
   if (cgBoards[id]) { cgBoards[id].destroy?.(); delete cgBoards[id]; }
   syncEmpty();
+  renumberPositions();
 }
 
 // ─── Move item up or down ─────────────────────────────────────────────────────
@@ -564,7 +566,18 @@ function moveItem(id: string, dir: -1 | 1) {
   const b = document.getElementById(`item-${items[to]}`)!;
   if (dir === -1) container.insertBefore(b, a);
   else            container.insertBefore(a, b);
+  renumberPositions();
 }
+
+// ─── Number the chess positions (#1, #2, ...) in their current order ─────────
+function renumberPositions() {
+  let n = 0;
+  for (const id of items) {
+    const badge = document.querySelector(`[data-pos-num="${id}"]`);
+    if (badge) badge.textContent = `#${++n}`;
+  }
+}
+
 
 // ─── Serialize to JSON on submit ──────────────────────────────────────────────
 document.getElementById('assignment-form')?.addEventListener('submit', () => {

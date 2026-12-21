@@ -311,7 +311,7 @@ function ta(id: string, name: string, ph='', val='', rows=4) {
 }
 
 function buildItemHTML(id: string, type: string, d: any = {}): string {
-  const header = `<div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200"><span class="font-medium text-sm text-navy">${typeLabels[type]??type}</span><input type="hidden" id="type-${id}" value="${type}" /><div class="flex items-center gap-2"><button type="button" data-move-up="${id}" class="text-gray-400 hover:text-navy text-lg leading-none px-1">↑</button><button type="button" data-move-down="${id}" class="text-gray-400 hover:text-navy text-lg leading-none px-1">↓</button><button type="button" data-remove="${id}" class="text-red-400 hover:text-red-600 text-sm font-medium px-2">✕ Remove</button></div></div><div class="p-4 space-y-3">`;
+  const header = `<div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200"><span class="font-medium text-sm text-navy flex items-center">${type === 'fen' ? `<span data-pos-num="${id}" class="inline-flex items-center justify-center min-w-[2.25rem] h-6 px-2 mr-2 rounded-full bg-navy text-white text-xs font-bold"></span>` : ''}${typeLabels[type]??type}</span><input type="hidden" id="type-${id}" value="${type}" /><div class="flex items-center gap-2"><button type="button" data-move-up="${id}" class="text-gray-400 hover:text-navy text-lg leading-none px-1">↑</button><button type="button" data-move-down="${id}" class="text-gray-400 hover:text-navy text-lg leading-none px-1">↓</button><button type="button" data-remove="${id}" class="text-red-400 hover:text-red-600 text-sm font-medium px-2">✕ Remove</button></div></div><div class="p-4 space-y-3">`;
   const titleRow = `<div><label class="block text-xs font-medium text-gray-600 mb-1">Title / Label (optional)</label>${inp(id,'title','text','',d.title??'')}</div>`;
   let body = '';
   if (type==='text') body = `<div>${ta(id,'content','Instructions…',d.content??'',5)}</div>`;
@@ -355,6 +355,7 @@ function addItem(type: string, initial: any={}) {
   getContainer().appendChild(el);
   wireItem(id,type);
   syncEmpty();
+  renumberPositions();
   if (type==='fen' && initial.content) requestAnimationFrame(() => initCG(id,initial.content));
 }
 
@@ -385,6 +386,7 @@ function removeItem(id: string) {
   document.getElementById(`item-${id}`)?.remove();
   cgBoards[id]?.destroy?.(); delete cgBoards[id];
   syncEmpty();
+  renumberPositions();
 }
 
 function moveItem(id: string, dir: -1|1) {
@@ -393,7 +395,18 @@ function moveItem(id: string, dir: -1|1) {
   [items[idx],items[to]] = [items[to],items[idx]];
   const c=getContainer(), a=document.getElementById(`item-${items[idx]}`)!, b=document.getElementById(`item-${items[to]}`)!;
   if(dir===-1) c.insertBefore(b,a); else c.insertBefore(a,b);
+  renumberPositions();
 }
+
+// ─── Number the chess positions (#1, #2, ...) in their current order ─────────
+function renumberPositions() {
+  let n = 0;
+  for (const id of items) {
+    const badge = document.querySelector(`[data-pos-num="${id}"]`);
+    if (badge) badge.textContent = `#${++n}`;
+  }
+}
+
 
 // Serialize on submit
 document.getElementById('assignment-form')?.addEventListener('submit', () => {
