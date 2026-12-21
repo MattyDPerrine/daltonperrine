@@ -273,9 +273,7 @@ function showPortalHint(kind: string | null) {
   const box = document.getElementById('portal-email-hint');
   const text = document.getElementById('portal-email-hint-text');
   if (!box || !text || !kind) return;
-  text.textContent = kind === 'paste'
-    ? 'Gmail opened in a new tab. Click into the message body and press Ctrl+V to paste the email, then fill in the red DATE.'
-    : 'Gmail opened in a new tab with the email filled in. Replace DATE with the next lesson date.';
+  text.textContent = 'Gmail opened in a new tab with the email filled in. Replace DATE with the next lesson date.';
   box.classList.remove('hidden');
 }
 document.getElementById('portal-email-hint-close')?.addEventListener('click', () =>
@@ -287,13 +285,13 @@ try {
 } catch {}
 
 document.querySelectorAll<HTMLButtonElement>('.portal-email-btn').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const copied = await openPortalEmail({
+  btn.addEventListener('click', () => {
+    openPortalEmail({
       name: btn.dataset.name ?? '',
       email: btn.dataset.email ?? '',
       portalUrl: btn.dataset.portal ?? '',
     });
-    showPortalHint(copied ? 'paste' : 'plain');
+    showPortalHint('plain');
   });
 });
 

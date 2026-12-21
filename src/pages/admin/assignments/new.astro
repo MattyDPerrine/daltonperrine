@@ -603,19 +603,19 @@ document.getElementById('assignment-form')?.addEventListener('submit', async (e)
   (document.getElementById('items-json-input') as HTMLInputElement).value = JSON.stringify(serialized);
 
   // "Student Portal Updated" email: when exactly one student with an email is
-  // selected, open Gmail for them (body on the clipboard), then save.
+  // selected, open Gmail for them with the email filled in, then save.
   if (portalEmailDone) return;
   const checked = [...document.querySelectorAll<HTMLInputElement>('.student-checkbox:checked')];
   const one = checked.length === 1 ? checked[0] : null;
   if (one?.dataset.email) {
     e.preventDefault();
     portalEmailDone = true;
-    const copied = await openPortalEmail({
+    openPortalEmail({
       name: one.dataset.name ?? '',
       email: one.dataset.email,
       portalUrl: one.dataset.portal ?? '',
     });
-    try { sessionStorage.setItem('portalEmailHint', copied ? 'paste' : 'plain'); } catch {}
+    try { sessionStorage.setItem('portalEmailHint', 'plain'); } catch {}
     form.submit();
   }
 });
