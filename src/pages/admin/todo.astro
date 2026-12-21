@@ -75,7 +75,7 @@ const total = missingHomework.length + lessonsLow.length;
     <section>
       <div class="flex items-baseline justify-between gap-3 mb-3">
         <h2 class="font-semibold text-navy text-lg">📝 Students missing homework <span class="text-gray-400 font-normal text-sm">({missingHomework.length})</span></h2>
-        <p class="text-xs text-gray-400">One row per student: their latest lesson from the last {TODO_LOOKBACK_DAYS} days with no homework dated that day</p>
+        <p class="text-xs text-gray-400">One row per student: their latest lesson from the last {TODO_LOOKBACK_DAYS} days without homework. Saving homework for them clears it.</p>
       </div>
 
       {missingHomework.length === 0 ? (

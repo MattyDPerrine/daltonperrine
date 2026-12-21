@@ -237,8 +237,11 @@ const addDays = (iso: string, n: number) => {
 /**
  * Build the To-Do list.
  *  - Missing homework: one row per student, showing their most recent lesson
- *    (from lesson notes or recordings, last 30 days) with no homework dated
- *    the same day as the lesson.
+ *    (from lesson notes or recordings, last 30 days) without homework.
+ *    A lesson counts as having homework if the student has homework dated from
+ *    that lesson up to (not including) their next lesson. Homework dates are
+ *    the assignment's lesson date AND the day it was assigned, so saving new
+ *    homework for a student always clears them from the list.
  *  - Lessons remaining: active students at 0 (urgent) or 1 (heads-up).
  * Only active students who aren't diagnosis leads or paused are included.
  */
@@ -275,13 +278,12 @@ export async function getTodoItems(): Promise<{
   for (const n of notesRes.data ?? []) addLesson(n.student_id, String(n.lesson_date).slice(0, 10), 'notes');
   for (const r of recsRes.data ?? []) addLesson(r.student_id, String(r.lesson_date).slice(0, 10), 'recording');
 
-  // Homework dates per student (lesson date, or the day it was assigned)
+  // Homework dates per student: the assignment's lesson date and the day it was assigned
   const hwDates = new Map<string, string[]>();
   for (const row of (hwRes.data ?? []) as any[]) {
-    const d = row.assignment?.lesson_date ?? (row.assigned_at ? String(row.assigned_at).slice(0, 10) : null);
-    if (!d) continue;
     const list = hwDates.get(row.student_id) ?? [];
-    list.push(String(d).slice(0, 10));
+    if (row.assignment?.lesson_date) list.push(String(row.assignment.lesson_date).slice(0, 10));
+    if (row.assigned_at) list.push(String(row.assigned_at).slice(0, 10));
     hwDates.set(row.student_id, list);
   }
 
@@ -289,11 +291,21 @@ export async function getTodoItems(): Promise<{
 
   const missingHomework: MissingHomeworkItem[] = [];
   for (const [sid, dates] of lessons) {
-    const hw = new Set(hwDates.get(sid) ?? []);
-    const missing = [...dates.keys()]
-      .filter((date) => !dismissed.has(`${sid}|${date}`) && !hw.has(date))
-      .sort()
-      .reverse();
+    const hw = hwDates.get(sid) ?? [];
+    const lessonList = [...dates.keys()].sort();            // oldest → newest
+    const covered = (i: number) => {
+      const from = lessonList[i];
+      const until = lessonList[i + 1];                       // next lesson, if any
+      return hw.some((d) => d >= from && (!until || d < until));
+    };
+    const newest = lessonList.length - 1;
+    // Homework on or after their newest lesson clears the student entirely
+    if (covered(newest)) continue;
+    const missing = lessonList
+      .map((date, i) => ({ date, i }))
+      .filter(({ date, i }) => !dismissed.has(`${sid}|${date}`) && !covered(i))
+      .map(({ date }) => date)
+      .reverse();                                            // newest first
     if (missing.length === 0) continue;
     const latest = missing[0];
     missingHomework.push({
