@@ -339,3 +339,115 @@ export async function getTodoItems(): Promise<{
 
   return { missingHomework, lessonsLow, dismissalsReady: !dismissRes.error };
 }
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+
+/** A lead's diagnosis call, stored as Eastern wall-clock time ("2026-12-23T16:00:00"). */
+export function callInfo(v: string | null | undefined) {
+  if (!v) return null;
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m;
+  const asUtc = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi));
+  const day = asUtc.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+  const time = asUtc.toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+  return { date: `${y}-${mo}-${d}`, label: `${day} · ${time}`, input: `${y}-${mo}-${d}T${h}:${mi}`, sort: `${y}${mo}${d}${h}${mi}` };
+}
+
+/** Whole days from date a to date b (YYYY-MM-DD). */
+export function daysBetween(a: string, b: string) {
+  return Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 86400000);
+}
+
+export const DRIFT_DAYS = 21;        // no lesson in this many days = drifting
+export const FOLLOW_UP_DAYS = 3;     // diagnosed this many days ago with no update = follow up
+
+export async function getDashboardData() {
+  const today = todayLocal();
+  const [y, m] = today.split('-').map(Number);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const prevY = m === 1 ? y - 1 : y;
+  const prevM = m === 1 ? 12 : m - 1;
+  const prevStart = `${prevY}-${String(prevM).padStart(2, '0')}-01`;
+  const dayOfMonth = Number(today.slice(8, 10));
+  const prevDays = new Date(Date.UTC(prevY, prevM, 0)).getUTCDate();
+  const prevSamePoint = `${prevStart.slice(0, 8)}${String(Math.min(dayOfMonth, prevDays)).padStart(2, '0')}`;
+
+  const [studentsRes, notesRes, recsRes, hwRes, dxRes] = await Promise.all([
+    supabaseAdmin.from('students').select('*').order('name'),
+    supabaseAdmin.from('lesson_notes').select('student_id, lesson_date'),
+    supabaseAdmin.from('lesson_recordings').select('student_id, lesson_date'),
+    supabaseAdmin.from('student_assignments').select('student_id, assignment:assignments(lesson_date)'),
+    supabaseAdmin.from('diagnosis_notes').select('student_id, call_date'),
+  ]);
+  const all: any[] = studentsRes.data ?? [];
+
+  // ── Upcoming diagnosis calls ──
+  const upcomingCalls = all
+    .filter((s) => s.is_lead === true && s.lead_status === 'booked')
+    .map((s) => ({ student: s, call: callInfo(s.lead_call_at) }))
+    .filter((x) => x.call && x.call.date >= today)
+    .sort((a, b) => a.call!.sort.localeCompare(b.call!.sort))
+    .map((x) => ({ student: x.student, call: x.call!, inDays: daysBetween(today, x.call!.date) }));
+  const bookedNoTime = all.filter((s) => s.is_lead === true && s.lead_status === 'booked' && !s.lead_call_at).length;
+
+  // ── Lesson dates per student (notes, recordings, homework) ──
+  const lastLesson = new Map<string, string>();
+  const lessonKeys = new Set<string>(); // "student|date" from notes + recordings, for the monthly count
+  const note = (sid: string, d: any, countIt: boolean) => {
+    if (!sid || !d) return;
+    const date = String(d).slice(0, 10);
+    if (date > today) return;
+    if ((lastLesson.get(sid) ?? '') < date) lastLesson.set(sid, date);
+    if (countIt) lessonKeys.add(`${sid}|${date}`);
+  };
+  for (const r of notesRes.data ?? []) note(r.student_id, r.lesson_date, true);
+  for (const r of recsRes.data ?? []) note(r.student_id, r.lesson_date, true);
+  for (const r of (hwRes.data ?? []) as any[]) note(r.student_id, r.assignment?.lesson_date, false);
+
+  // ── Drifting students: current (active, not paused, not leads), last lesson 21+ days ago ──
+  const drifting = all
+    .filter((s) => s.is_active && s.is_lead !== true && s.is_paused !== true && lastLesson.has(s.id))
+    .map((s) => ({ student: s, last: lastLesson.get(s.id)!, days: daysBetween(lastLesson.get(s.id)!, today) }))
+    .filter((x) => x.days >= DRIFT_DAYS)
+    .sort((a, b) => a.days - b.days);
+
+  // ── Follow-ups due: leads still "Diagnosed" 3+ days after their call ──
+  const lastDx = new Map<string, string>();
+  for (const r of dxRes.data ?? []) {
+    const d = r.call_date ? String(r.call_date).slice(0, 10) : '';
+    if (d && (lastDx.get(r.student_id) ?? '') < d) lastDx.set(r.student_id, d);
+  }
+  const followUps = all
+    .filter((s) => s.is_lead === true && s.lead_status === 'diagnosed')
+    .map((s) => {
+      const callDate = lastDx.get(s.id) ?? callInfo(s.lead_call_at)?.date ?? null;
+      return { student: s, callDate, days: callDate ? daysBetween(callDate, today) : null };
+    })
+    .filter((x) => x.days === null || x.days >= FOLLOW_UP_DAYS)
+    .sort((a, b) => (b.days ?? 999) - (a.days ?? 999));
+
+  // ── Lessons this month vs last month ──
+  let thisMonth = 0, lastMonthTotal = 0, lastMonthToDate = 0;
+  for (const k of lessonKeys) {
+    const d = k.split('|')[1];
+    if (d >= monthStart && d <= today) thisMonth++;
+    else if (d >= prevStart && d < monthStart) {
+      lastMonthTotal++;
+      if (d <= prevSamePoint) lastMonthToDate++;
+    }
+  }
+  const monthName = (yy: number, mm: number) =>
+    new Date(Date.UTC(yy, mm - 1, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long' });
+
+  return {
+    upcomingCalls,
+    bookedNoTime,
+    drifting,
+    followUps,
+    lessons: {
+      thisMonth, lastMonthTotal, lastMonthToDate, dayOfMonth,
+      thisMonthName: monthName(y, m), lastMonthName: monthName(prevY, prevM),
+    },
+  };
+}

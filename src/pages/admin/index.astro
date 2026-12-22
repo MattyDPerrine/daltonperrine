@@ -5,15 +5,20 @@
 export const prerender = false;
 
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { getAllStudents, getAllAssignments, getAllRecordings, getTodoItems } from '../../lib/supabase-admin';
+import { getAllStudents, getAllAssignments, getAllRecordings, getTodoItems, getDashboardData, DRIFT_DAYS, FOLLOW_UP_DAYS } from '../../lib/supabase-admin';
 
 // ── Data ─────────────────────────────────────────────────────────────────────
-const [students, assignments, recordings, todo] = await Promise.all([
+const [students, assignments, recordings, todo, dash] = await Promise.all([
   getAllStudents(),
   getAllAssignments(),
   getAllRecordings(),
   getTodoItems(),
+  getDashboardData(),
 ]);
+const { upcomingCalls, bookedNoTime, drifting, followUps, lessons } = dash;
+const lessonDiff = lessons.thisMonth - lessons.lastMonthToDate;
+const dayLabel = (n: number) => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
+const shortDay = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const hwCount = todo.missingHomework.length;
 const zeroCount = todo.lessonsLow.filter((l) => l.remaining === 0).length;
 const oneCount = todo.lessonsLow.filter((l) => l.remaining === 1).length;
@@ -73,59 +78,123 @@ function formatDateShort(d: string | null) {
       </div>
     </a>
 
-    <!-- Stats grid -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      {[
-        { value: activeStudents.length,  label: 'Active Students',      href: '/admin/students' },
-        { value: assignments.length,     label: 'Assignments Created',   href: '/admin/assignments' },
-        { value: recordings.length,      label: 'Lesson Recordings',     href: '/admin/recordings' },
-        { value: recent[0] ? formatDate(recent[0].created_at) : '—', label: 'Last Assignment', href: null },
-      ].map(({ value, label, href }) => (
-        <div class={`bg-white rounded-xl border border-gray-200 shadow-sm p-5 ${href ? 'hover:border-gold/40 transition-colors' : ''}`}>
-          {href ? (
-            <a href={href} class="block">
-              <p class="text-3xl font-bold text-navy font-playfair">{value}</p>
-              <p class="text-gray-500 text-sm mt-1">{label}</p>
-            </a>
-          ) : (
-            <>
-              <p class="text-3xl font-bold text-navy font-playfair">{value}</p>
-              <p class="text-gray-500 text-sm mt-1">{label}</p>
-            </>
-          )}
+    <!-- ── Row 1: upcoming calls + lessons this month ─────────────────── -->
+    <div class="grid lg:grid-cols-3 gap-6 mb-6">
+
+      <!-- Upcoming diagnosis calls -->
+      <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <h2 class="font-semibold text-navy">📅 Upcoming diagnosis calls</h2>
+          <a href="/admin/diagnoses" class="text-xs text-gold underline underline-offset-2 font-medium">All leads →</a>
         </div>
-      ))}
+        {upcomingCalls.length === 0 ? (
+          <p class="px-6 py-8 text-center text-gray-400 text-sm italic">No calls booked.</p>
+        ) : (
+          <ul class="divide-y divide-gray-100">
+            {upcomingCalls.slice(0, 6).map(({ student, call, inDays }) => (
+              <li>
+                <a href={`/admin/diagnoses?lead=${student.id}`} class="px-6 py-3 flex items-center gap-4 hover:bg-gray-50">
+                  <span class:list={[
+                    'w-20 text-center flex-shrink-0 px-2 py-1 rounded text-[11px] font-semibold',
+                    inDays === 0 ? 'bg-gold text-navy' : inDays === 1 ? 'bg-gold/20 text-navy' : 'bg-navy/5 text-navy',
+                  ]}>{dayLabel(inDays)}</span>
+                  <div class="min-w-0 flex-grow">
+                    <p class="font-medium text-navy text-sm">{student.name}</p>
+                    <p class="text-xs text-gray-500 truncate">
+                      {[student.chess_username, student.lead_rating, student.lead_goal && `Goal: ${student.lead_goal}`].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <span class="text-sm text-navy whitespace-nowrap">{call.label} <span class="text-gray-400 text-xs">ET</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {bookedNoTime > 0 && (
+          <p class="px-6 py-2 text-xs text-amber-700 bg-amber-50 border-t border-amber-100">
+            {bookedNoTime} booked lead{bookedNoTime === 1 ? ' has' : 's have'} no call time yet. Add it on the <a href="/admin/diagnoses?status=booked" class="underline">Diagnoses</a> page.
+          </p>
+        )}
+      </div>
+
+      <!-- Lessons this month -->
+      <div class="bg-navy rounded-xl shadow-sm p-6 flex flex-col justify-between">
+        <div>
+          <p class="text-white/60 text-xs uppercase tracking-wider font-semibold">Lessons in {lessons.thisMonthName}</p>
+          <p class="font-playfair text-gold text-5xl font-bold mt-2">{lessons.thisMonth}</p>
+          <p class:list={['text-sm mt-2', lessonDiff >= 0 ? 'text-emerald-300' : 'text-red-300']}>
+            {lessonDiff >= 0 ? '▲' : '▼'} {Math.abs(lessonDiff)} vs. {lessons.lastMonthName} at this point ({lessons.lastMonthToDate})
+          </p>
+        </div>
+        <p class="text-white/50 text-xs mt-4">
+          {lessons.lastMonthName} total: {lessons.lastMonthTotal}. Counted from lesson notes and recordings.
+        </p>
+      </div>
     </div>
 
-    <!-- Quick actions — 3-column on large screens -->
-    <div class="grid md:grid-cols-3 gap-4 mb-8">
-      <a href="/admin/students"
-         class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
-        <div class="w-11 h-11 bg-navy/8 rounded-xl flex items-center justify-center text-xl flex-shrink-0">👥</div>
-        <div>
-          <h2 class="font-semibold text-navy">Manage Students</h2>
-          <p class="text-gray-500 text-xs mt-0.5">Add, edit, view homework links</p>
-          <p class="text-gold font-medium text-sm mt-2">{activeStudents.length} active →</p>
+    <!-- ── Row 2: follow-ups due + drifting students ──────────────────── -->
+    <div class="grid lg:grid-cols-2 gap-6 mb-8">
+
+      <!-- Follow-ups due -->
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100">
+          <h2 class="font-semibold text-navy">📨 Follow-ups due <span class="text-gray-400 font-normal text-sm">({followUps.length})</span></h2>
+          <p class="text-xs text-gray-400 mt-0.5">Leads still "Diagnosed" {FOLLOW_UP_DAYS}+ days after their call</p>
         </div>
-      </a>
-      <a href="/admin/assignments"
-         class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
-        <div class="w-11 h-11 bg-gold/10 rounded-xl flex items-center justify-center text-xl flex-shrink-0">📋</div>
-        <div>
-          <h2 class="font-semibold text-navy">Manage Assignments</h2>
-          <p class="text-gray-500 text-xs mt-0.5">Create and assign homework</p>
-          <p class="text-gold font-medium text-sm mt-2">{assignments.length} total →</p>
+        {followUps.length === 0 ? (
+          <p class="px-6 py-8 text-center text-gray-400 text-sm italic">Nobody to follow up with.</p>
+        ) : (
+          <ul class="divide-y divide-gray-100">
+            {followUps.slice(0, 6).map(({ student, callDate, days }) => (
+              <li>
+                <a href={`/admin/diagnoses?lead=${student.id}`} class="px-6 py-3 flex items-center justify-between gap-4 hover:bg-gray-50">
+                  <div class="min-w-0">
+                    <p class="font-medium text-navy text-sm">{student.name}</p>
+                    <p class="text-xs text-gray-500 truncate">{student.email ?? ''}</p>
+                  </div>
+                  <span class="text-xs text-amber-700 whitespace-nowrap">
+                    {days === null ? 'Call date unknown' : `Call ${shortDay(callDate!)} · ${days} days ago`}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <!-- Drifting students -->
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100">
+          <h2 class="font-semibold text-navy">🌊 Drifting students <span class="text-gray-400 font-normal text-sm">({drifting.length})</span></h2>
+          <p class="text-xs text-gray-400 mt-0.5">Current students with no lesson in {DRIFT_DAYS}+ days. Pause anyone on a planned break.</p>
         </div>
-      </a>
-      <a href="/admin/recordings"
-         class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
-        <div class="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center text-xl flex-shrink-0">🎬</div>
-        <div>
-          <h2 class="font-semibold text-navy">Manage Recordings</h2>
-          <p class="text-gray-500 text-xs mt-0.5">Upload lesson video links</p>
-          <p class="text-gold font-medium text-sm mt-2">{recordings.length} total →</p>
-        </div>
-      </a>
+        {drifting.length === 0 ? (
+          <p class="px-6 py-8 text-center text-gray-400 text-sm italic">Everyone has had a lesson recently.</p>
+        ) : (
+          <ul class="divide-y divide-gray-100">
+            {drifting.slice(0, 8).map(({ student, last, days }) => (
+              <li class="px-6 py-3 flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="font-medium text-navy text-sm">{student.name}</p>
+                  <p class="text-xs text-gray-500">Last lesson {shortDay(last)} · {days} days ago</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs whitespace-nowrap">
+                  {student.notes_doc_url && (
+                    <a href={student.notes_doc_url} target="_blank" rel="noopener noreferrer" class="text-gold underline underline-offset-2">Doc</a>
+                  )}
+                  {student.email && (
+                    <a href={`mailto:${student.email}`} class="text-navy underline underline-offset-2">Email</a>
+                  )}
+                  <a href={`/admin/students?edit=${student.id}`} class="text-gray-500 underline underline-offset-2">Edit</a>
+                </div>
+              </li>
+            ))}
+            {drifting.length > 8 && (
+              <li class="px-6 py-2 text-xs text-gray-400">+ {drifting.length - 8} more</li>
+            )}
+          </ul>
+        )}
+      </div>
     </div>
 
     <!-- Two-column bottom section -->
