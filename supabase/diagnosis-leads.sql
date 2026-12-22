@@ -35,3 +35,6 @@ alter table public.students add column if not exists chess_username    text;
 alter table public.students add column if not exists lead_rating       text;
 alter table public.students add column if not exists lead_goal         text;
 alter table public.students add column if not exists lead_holding_back text;
+
+-- ── Scheduled diagnosis call (stored as Eastern wall-clock time) ─────────────
+alter table public.students add column if not exists lead_call_at timestamp;

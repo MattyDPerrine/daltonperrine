@@ -46,8 +46,32 @@ const BOOKING_FIELDS = [
   { key: 'lead_timezone',     label: 'Time zone',                       placeholder: 'e.g. EST' },
   { key: 'lead_holding_back', label: "What's been holding you back?",   placeholder: 'e.g. Not sure' },
 ] as const;
-const readBookingFields = (form: FormData) =>
-  Object.fromEntries(BOOKING_FIELDS.map(({ key }) => [key, form.get(key)?.toString().trim() || null]));
+const readBookingFields = (form: FormData) => ({
+  ...Object.fromEntries(BOOKING_FIELDS.map(({ key }) => [key, form.get(key)?.toString().trim() || null])),
+  lead_call_at: form.get('lead_call_at')?.toString().trim() || null,
+});
+
+// Diagnosis call time is stored as your own (Eastern) clock time, no time zone math.
+// "2026-12-23T16:00:00" -> { date: "2026-12-23", label: "Wed, Dec 23 · 4:00 PM", input: "2026-12-23T16:00" }
+function callInfo(v: string | null | undefined) {
+  if (!v) return null;
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m;
+  const asUtc = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi));
+  const day = asUtc.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+  const time = asUtc.toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+  return { date: `${y}-${mo}-${d}`, label: `${day} · ${time}`, input: `${y}-${mo}-${d}T${h}:${mi}`, sort: `${y}${mo}${d}${h}${mi}` };
+}
+function callTag(date: string) {
+  const today = todayLocal();
+  const t = new Date(today + 'T12:00:00Z');
+  const diff = Math.round((new Date(date + 'T12:00:00Z').getTime() - t.getTime()) / 86400000);
+  if (diff === 0) return { text: 'Today', cls: 'bg-gold text-navy' };
+  if (diff === 1) return { text: 'Tomorrow', cls: 'bg-gold/20 text-navy' };
+  if (diff < 0) return { text: 'Past', cls: 'bg-gray-100 text-gray-500' };
+  return { text: `In ${diff} days`, cls: 'bg-navy/5 text-navy' };
+}
 
 // ── Handle form submissions ─────────────────────────────────────────────────
 if (Astro.request.method === 'POST') {
@@ -164,9 +188,16 @@ const hadCall = counts.diagnosed + counts.followed_up + counts.became_student + 
 const conversion = hadCall ? Math.round((counts.became_student / hadCall) * 100) : null;
 
 const filter = Astro.url.searchParams.get('status') ?? '';
-const listed = people.filter((p) =>
-  filter ? p.lead_status === filter : p.lead_status !== 'passed' && p.lead_status !== 'became_student'
-);
+const listed = people
+  .filter((p) => filter ? p.lead_status === filter : p.lead_status !== 'passed' && p.lead_status !== 'became_student')
+  .sort((a, b) => {
+    const ca = a.lead_status === 'booked' ? callInfo(a.lead_call_at)?.sort : undefined;
+    const cb = b.lead_status === 'booked' ? callInfo(b.lead_call_at)?.sort : undefined;
+    if (ca && cb) return ca.localeCompare(cb);
+    if (ca) return -1;
+    if (cb) return 1;
+    return 0; // keep newest-first order for everyone else
+  });
 
 // Single lead view
 let lead: any = null;
@@ -256,6 +287,10 @@ if (leadParam && !setupNeeded) {
                 </select>
               </div>
             </div>
+            <div class="sm:w-1/3">
+              <label class="admin-label">Diagnosis call <span class="text-gray-400">(your time, Eastern)</span></label>
+              <input type="datetime-local" name="lead_call_at" class="admin-input" />
+            </div>
             <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide pt-2">From their booking form</p>
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {BOOKING_FIELDS.filter((f) => f.key !== 'lead_holding_back').map((f) => (
@@ -291,6 +326,7 @@ if (leadParam && !setupNeeded) {
               <thead class="bg-navy">
                 <tr>
                   <th>Name</th>
+                  <th class="whitespace-nowrap">Diagnosis call (ET)</th>
                   <th class="hidden md:table-cell">Goal</th>
                   <th>Status</th>
                   <th class="hidden sm:table-cell">Notes</th>
@@ -308,6 +344,19 @@ if (leadParam && !setupNeeded) {
                         {(p.chess_username || p.lead_rating) && (
                           <p class="text-gray-500 text-xs">{[p.chess_username, p.lead_rating].filter(Boolean).join(' · ')}</p>
                         )}
+                      </td>
+                      <td class="whitespace-nowrap">
+                        {(() => {
+                          const c = callInfo(p.lead_call_at);
+                          if (!c) return <span class="text-gray-400 text-xs">—</span>;
+                          const tag = p.lead_status === 'booked' ? callTag(c.date) : null;
+                          return (
+                            <div>
+                              <p class="text-sm text-navy">{c.label}</p>
+                              {tag && <span class={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${tag.cls}`}>{tag.text}</span>}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td class="hidden md:table-cell text-gray-500 text-xs max-w-xs truncate" title={p.lead_goal ?? ''}>{p.lead_goal ?? '—'}</td>
                       <td>
@@ -357,7 +406,12 @@ if (leadParam && !setupNeeded) {
         <div class="space-y-4">
           <div class="admin-card p-5">
             <div class="flex items-center justify-between gap-2 mb-4">
-              <h2 class="font-playfair text-xl font-bold text-navy">{lead.name}</h2>
+              <div>
+                <h2 class="font-playfair text-xl font-bold text-navy">{lead.name}</h2>
+                {callInfo(lead.lead_call_at) && (
+                  <p class="text-xs text-gray-500 mt-0.5">📅 Call: {callInfo(lead.lead_call_at)!.label} ET</p>
+                )}
+              </div>
               <span class={`inline-flex px-2 py-0.5 rounded-full border text-xs font-medium ${statusMeta(lead.lead_status)?.badge ?? ''}`}>
                 {statusMeta(lead.lead_status)?.label ?? 'Student'}
               </span>
@@ -375,6 +429,10 @@ if (leadParam && !setupNeeded) {
                   <div>
                     <label class="admin-label">Email</label>
                     <input type="email" name="email" value={lead.email ?? ''} class="admin-input" />
+                  </div>
+                  <div>
+                    <label class="admin-label">Diagnosis call <span class="text-gray-400">(your time, Eastern)</span></label>
+                    <input type="datetime-local" name="lead_call_at" value={callInfo(lead.lead_call_at)?.input ?? ''} class="admin-input" />
                   </div>
                   {BOOKING_FIELDS.map((f) => (
                     <div>
@@ -446,7 +504,7 @@ if (leadParam && !setupNeeded) {
               <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label class="admin-label">Call date</label>
-                  <input type="date" name="call_date" value={todayISO()} class="admin-input" />
+                  <input type="date" name="call_date" value={callInfo(lead.lead_call_at)?.date ?? todayISO()} class="admin-input" />
                 </div>
                 <div>
                   <label class="admin-label">Title <span class="text-gray-400">(optional)</span></label>
