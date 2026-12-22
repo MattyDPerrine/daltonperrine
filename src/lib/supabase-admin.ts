@@ -253,7 +253,9 @@ const addDays = (iso: string, n: number) => {
  *    A lesson counts as having homework if the student has homework dated from
  *    that lesson up to (not including) their next lesson. Homework dates are
  *    the assignment's lesson date AND the day it was assigned, so saving new
- *    homework for a student always clears them from the list.
+ *    homework for a student always clears them from the list. Marking their
+ *    newest lesson "Not needed" clears them too, and older lessons before any
+ *    handled lesson are ignored.
  *  - Lessons remaining: active students at 0 (urgent) or 1 (heads-up).
  * Only active students who aren't diagnosis leads or paused are included.
  */
@@ -310,14 +312,15 @@ export async function getTodoItems(): Promise<{
       const until = lessonList[i + 1];                       // next lesson, if any
       return hw.some((d) => d >= from && (!until || d < until));
     };
-    const newest = lessonList.length - 1;
-    // Homework on or after their newest lesson clears the student entirely
-    if (covered(newest)) continue;
-    const missing = lessonList
-      .map((date, i) => ({ date, i }))
-      .filter(({ date, i }) => !dismissed.has(`${sid}|${date}`) && !covered(i))
-      .map(({ date }) => date)
-      .reverse();                                            // newest first
+    // A lesson is "handled" if it has homework or was marked Not needed.
+    // Once a lesson is handled, everything before it is ignored too: you
+    // don't go back and send homework for older lessons.
+    const handled = (i: number) => covered(i) || dismissed.has(`${sid}|${lessonList[i]}`);
+    let lastHandled = -1;
+    lessonList.forEach((_, i) => { if (handled(i)) lastHandled = i; });
+    // Newest lesson handled (homework or Not needed) clears the student entirely
+    if (lastHandled === lessonList.length - 1) continue;
+    const missing = lessonList.slice(lastHandled + 1).reverse();   // newest first
     if (missing.length === 0) continue;
     const latest = missing[0];
     missingHomework.push({
