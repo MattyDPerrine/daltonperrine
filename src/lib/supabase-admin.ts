@@ -211,6 +211,18 @@ export function generateAccessToken(): string {
   return token;
 }
 
+// ── Dates in your time zone ──────────────────────────────────────────────────
+// The server runs on UTC, so new Date().toISOString() rolls over to "tomorrow"
+// in the evening (after 7 PM Eastern in winter). Use these instead.
+export const COACH_TIME_ZONE = 'America/New_York';
+
+/** Today's date as YYYY-MM-DD in the coach's time zone. */
+export function todayLocal(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: COACH_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+}
+
 // ── Admin To-Do ──────────────────────────────────────────────────────────────
 
 /** How far back to look for lessons that are missing homework. */
@@ -250,7 +262,7 @@ export async function getTodoItems(): Promise<{
   lessonsLow: LessonsLowItem[];
   dismissalsReady: boolean;
 }> {
-  const today = isoDay(new Date());
+  const today = todayLocal();
   const since = addDays(today, -TODO_LOOKBACK_DAYS);
 
   const [studentsRes, notesRes, recsRes, hwRes, dismissRes] = await Promise.all([

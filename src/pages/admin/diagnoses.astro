@@ -15,13 +15,13 @@
 export const prerender = false;
 
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { supabaseAdmin, generateAccessToken, LEAD_STATUSES } from '../../lib/supabase-admin';
+import { supabaseAdmin, generateAccessToken, LEAD_STATUSES, todayLocal } from '../../lib/supabase-admin';
 
 const statusValues = LEAD_STATUSES.map((s) => s.value) as string[];
 const statusMeta = (v: string | null) => LEAD_STATUSES.find((s) => s.value === v);
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return todayLocal();
 }
 function shortDate(iso: string) {
   const [y, m, d] = iso.split('-');
