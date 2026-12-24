@@ -38,3 +38,9 @@ alter table public.students add column if not exists lead_holding_back text;
 
 -- ── Scheduled diagnosis call (stored as Eastern wall-clock time) ─────────────
 alter table public.students add column if not exists lead_call_at timestamp;
+
+-- ── "Didn't Show to Diagnosis" status ────────────────────────────────────────
+alter table public.students drop constraint if exists students_lead_status_check;
+alter table public.students add constraint students_lead_status_check
+  check (lead_status is null or lead_status in
+    ('booked', 'diagnosed', 'followed_up', 'became_student', 'passed', 'no_show'));

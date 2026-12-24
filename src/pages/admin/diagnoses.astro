@@ -184,12 +184,13 @@ for (const n of noteRows ?? []) {
 // Stats: everyone who ever had a diagnosis status, including converted students
 const counts: Record<string, number> = Object.fromEntries(statusValues.map((v) => [v, 0]));
 for (const p of people) if (p.lead_status in counts) counts[p.lead_status]++;
+// No-shows are left out: only people who actually had their call count.
 const hadCall = counts.diagnosed + counts.followed_up + counts.became_student + counts.passed;
 const conversion = hadCall ? Math.round((counts.became_student / hadCall) * 100) : null;
 
 const filter = Astro.url.searchParams.get('status') ?? '';
 const listed = people
-  .filter((p) => filter ? p.lead_status === filter : p.lead_status !== 'passed' && p.lead_status !== 'became_student')
+  .filter((p) => filter ? p.lead_status === filter : !['passed', 'became_student', 'no_show'].includes(p.lead_status))
   .sort((a, b) => {
     const ca = a.lead_status === 'booked' ? callInfo(a.lead_call_at)?.sort : undefined;
     const cb = b.lead_status === 'booked' ? callInfo(b.lead_call_at)?.sort : undefined;
@@ -246,7 +247,7 @@ if (leadParam && !setupNeeded) {
     {!setupNeeded && !lead && (
       <>
         <!-- ── Stats ──────────────────────────────────────────────────── -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {LEAD_STATUSES.map((s) => (
             <a href={`/admin/diagnoses?status=${s.value}`}
                class:list={['admin-card px-4 py-3 hover:shadow-md transition-shadow', filter === s.value && 'ring-2 ring-gold']}>
@@ -260,7 +261,7 @@ if (leadParam && !setupNeeded) {
           </div>
         </div>
         <p class="text-xs text-gray-400 -mt-3">
-          Call → student counts everyone past "Booked". Showing:
+          Call → student counts everyone who had their call (no-shows don't count). Showing:
           {filter ? <> {statusMeta(filter)?.label} · <a href="/admin/diagnoses" class="underline">open leads</a></> : ' open leads (still in progress)'}
         </p>
 
